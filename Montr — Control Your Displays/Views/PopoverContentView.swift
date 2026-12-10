@@ -1,20 +1,5 @@
 import SwiftUI
 
-// MARK: - Design System
-
-private enum MontrTheme {
-    // Colors
-    static let background = Color(red: 0.11, green: 0.12, blue: 0.14)
-    static let cardBackground = Color(red: 0.15, green: 0.16, blue: 0.18)
-    static let teal = Color(red: 0.0, green: 0.78, blue: 0.73)
-    static let tealDark = Color(red: 0.0, green: 0.55, blue: 0.52)
-    static let warmOrange = Color(red: 1.0, green: 0.6, blue: 0.2)
-    static let connectedGreen = Color(red: 0.2, green: 0.8, blue: 0.4)
-    static let textPrimary = Color.white
-    static let textSecondary = Color(white: 0.55)
-    static let sliderTrack = Color(white: 0.25)
-}
-
 // MARK: - Main View
 
 struct PopoverContentView: View {
@@ -26,16 +11,13 @@ struct PopoverContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Header
             headerView
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 12)
+                .padding(.horizontal, MontrTheme.Spacing.l)
+                .padding(.top, MontrTheme.Spacing.l)
+                .padding(.bottom, MontrTheme.Spacing.m)
 
-            // Content
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 16) {
-                    // Displays section with tabs
+                VStack(spacing: MontrTheme.Spacing.l) {
                     if displayManager.displays.isEmpty {
                         EmptyDisplayState()
                     } else {
@@ -47,41 +29,39 @@ struct PopoverContentView: View {
                                 showAllTab: displayManager.displays.count > 1
                             )
 
-                            // Selected display content
                             if selectedDisplayIndex == 0 && displayManager.displays.count > 1 {
-                                // "All" tab selected - show universal controls
                                 AllDisplaysContent(displays: displayManager.displays)
                             } else {
-                                // Individual display selected
-                                let displayIndex = displayManager.displays.count > 1 ? selectedDisplayIndex - 1 : selectedDisplayIndex
+                                let displayIndex =
+                                    displayManager.displays.count > 1
+                                    ? selectedDisplayIndex - 1 : selectedDisplayIndex
                                 if displayIndex >= 0 && displayIndex < displayManager.displays.count {
                                     DisplayTabContent(display: displayManager.displays[displayIndex])
+                                        .id(displayManager.displays[displayIndex].id)
                                 }
                             }
                         }
                         .background(
-                            RoundedRectangle(cornerRadius: 12)
+                            RoundedRectangle(cornerRadius: MontrTheme.Radius.large)
                                 .fill(MontrTheme.cardBackground)
                         )
                     }
 
-                    // Profiles
                     ProfilesSection()
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, MontrTheme.Spacing.l)
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: MontrTheme.Spacing.m)
 
-            // Footer
             footerView
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
+                .padding(.horizontal, MontrTheme.Spacing.l)
+                .padding(.bottom, MontrTheme.Spacing.m)
         }
         .frame(width: 360, height: 420)
         .background(MontrTheme.background)
+        .environment(\.colorScheme, .dark)
         .onChange(of: displayManager.displays.count) { _, newCount in
-            // Reset selection if needed when displays change
             // Index 0 = "All" (only shown if > 1 display), index 1+ = individual displays
             let maxIndex = newCount > 1 ? newCount : max(0, newCount - 1)
             if selectedDisplayIndex > maxIndex {
@@ -93,19 +73,18 @@ struct PopoverContentView: View {
     // MARK: - Header
 
     private var headerView: some View {
-        HStack(spacing: 12) {
-            // App icon and name
-            HStack(spacing: 8) {
-                // Teal app icon
+        HStack(spacing: MontrTheme.Spacing.s) {
+            HStack(spacing: MontrTheme.Spacing.s) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6)
+                    RoundedRectangle(cornerRadius: MontrTheme.Radius.small)
                         .fill(MontrTheme.teal)
                         .frame(width: 24, height: 24)
 
                     Image(systemName: "display")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.black)
                 }
+                .accessibilityHidden(true)
 
                 Text("Montr")
                     .font(.system(size: 15, weight: .semibold))
@@ -114,16 +93,17 @@ struct PopoverContentView: View {
 
             Spacer()
 
-            // Quick Dim button
             QuickDimButton()
 
-            // Settings button
             SettingsLink {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 14))
                     .foregroundColor(MontrTheme.textSecondary)
+                    .frame(width: 18, height: 18)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MontrPlainButtonStyle())
+            .help("Settings")
+            .accessibilityLabel("Settings")
         }
     }
 
@@ -132,12 +112,12 @@ struct PopoverContentView: View {
     private var footerView: some View {
         HStack {
             Text(appVersion)
-                .font(.system(size: 11))
+                .font(MontrTheme.Font.caption)
                 .foregroundColor(MontrTheme.textSecondary)
 
             Spacer()
 
-            HStack(spacing: 6) {
+            HStack(spacing: MontrTheme.Spacing.xs) {
                 Circle()
                     .fill(
                         displayManager.displays.isEmpty
@@ -145,10 +125,19 @@ struct PopoverContentView: View {
                     )
                     .frame(width: 6, height: 6)
 
-                Text(displayManager.displays.isEmpty ? "No Displays" : "Connected")
-                    .font(.system(size: 11))
+                Text(connectionSummary)
+                    .font(MontrTheme.Font.caption)
                     .foregroundColor(MontrTheme.textSecondary)
             }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var connectionSummary: String {
+        switch displayManager.displays.count {
+        case 0: return "No displays"
+        case 1: return "1 display"
+        case let count: return "\(count) displays"
         }
     }
 
@@ -162,37 +151,47 @@ struct PopoverContentView: View {
 
 private struct QuickDimButton: View {
     @StateObject private var brightnessController = BrightnessController.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
+
+    private var isOn: Bool { brightnessController.quickDimEnabled }
 
     var body: some View {
         Button {
             Task { await brightnessController.toggleQuickDim() }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "sparkles")
+            HStack(spacing: MontrTheme.Spacing.xs) {
+                Image(systemName: "sun.min.fill")
                     .font(.system(size: 11, weight: .medium))
 
                 Text("Quick Dim")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(MontrTheme.Font.calloutMedium)
             }
-            .foregroundColor(
-                brightnessController.quickDimEnabled ? .black : MontrTheme.textSecondary
-            )
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .foregroundColor(isOn ? .black : (isHovering ? MontrTheme.textPrimary : MontrTheme.textSecondary))
+            .padding(.horizontal, MontrTheme.Spacing.m)
+            .padding(.vertical, MontrTheme.Spacing.xs)
             .background(
                 Capsule()
-                    .fill(brightnessController.quickDimEnabled ? MontrTheme.teal : Color.clear)
+                    .fill(isOn ? MontrTheme.teal : (isHovering ? MontrTheme.hoverFill : .clear))
                     .overlay(
                         Capsule()
-                            .stroke(
-                                brightnessController.quickDimEnabled
-                                    ? Color.clear : MontrTheme.textSecondary.opacity(0.3),
+                            .strokeBorder(
+                                isOn ? Color.clear : MontrTheme.textSecondary.opacity(0.35),
                                 lineWidth: 1)
                     )
             )
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .montrAnimation(isOn, reduceMotion: reduceMotion)
+        .help(
+            isOn
+                ? "Restore brightness"
+                : "Dim all displays to \(SettingsManager.shared.quickDimPercentage)%"
+        )
+        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -203,71 +202,221 @@ private struct DisplayTabBar: View {
     @Binding var selectedIndex: Int
     var showAllTab: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                // "All" tab (only shown if multiple displays)
+            HStack(spacing: MontrTheme.Spacing.xxs) {
                 if showAllTab {
-                    AllDisplaysTab(isSelected: selectedIndex == 0) {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            selectedIndex = 0
-                        }
+                    TabChip(
+                        title: "All",
+                        systemImage: "rectangle.on.rectangle",
+                        isSelected: selectedIndex == 0,
+                        help: "Control all displays together"
+                    ) {
+                        select(0)
                     }
                 }
 
-                // Individual display tabs
                 ForEach(Array(displays.enumerated()), id: \.element.id) { index, display in
                     let tabIndex = showAllTab ? index + 1 : index
 
-                    DisplayTab(
-                        display: display,
-                        isSelected: tabIndex == selectedIndex
+                    TabChip(
+                        title: display.displayName,
+                        systemImage: display.symbolName,
+                        isSelected: tabIndex == selectedIndex,
+                        help: display.displayName
                     ) {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            selectedIndex = tabIndex
-                        }
+                        select(tabIndex)
                     }
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 8)
+            .padding(.horizontal, MontrTheme.Spacing.xxs)
+            .padding(.vertical, MontrTheme.Spacing.s)
         }
-        .background(
-            VStack(spacing: 0) {
-                Spacer()
-                Rectangle()
-                    .fill(MontrTheme.sliderTrack)
-                    .frame(height: 1)
-            }
-        )
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(MontrTheme.divider)
+                .frame(height: 1)
+        }
+    }
+
+    private func select(_ index: Int) {
+        if reduceMotion {
+            selectedIndex = index
+        } else {
+            withAnimation(MontrTheme.motion) { selectedIndex = index }
+        }
     }
 }
 
-// MARK: - All Displays Tab
-
-private struct AllDisplaysTab: View {
+private struct TabChip: View {
+    let title: String
+    let systemImage: String
     let isSelected: Bool
+    let help: String
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: MontrTheme.Spacing.xs) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 10, weight: .medium))
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .foregroundColor(
+                isSelected
+                    ? MontrTheme.teal : (isHovering ? MontrTheme.textPrimary : MontrTheme.textSecondary)
+            )
+            .frame(maxWidth: 150)
+            .padding(.horizontal, MontrTheme.Spacing.m)
+            .padding(.vertical, MontrTheme.Spacing.xs)
+            .background(
+                RoundedRectangle(cornerRadius: MontrTheme.Radius.small)
+                    .fill(
+                        isSelected
+                            ? MontrTheme.teal.opacity(0.15)
+                            : (isHovering ? MontrTheme.hoverFill : .clear))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: MontrTheme.Radius.small))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(help)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Shared Control Rows
+
+/// Section label + icon + slider + value readout, used for brightness, contrast and volume.
+private struct SliderControl<Leading: View>: View {
+    let title: String
+    @Binding var value: Double
+    var trailingSymbol: String
+    var isDimmed = false
+    var onDrag: ((Double) -> Void)?
+    var onCommit: (Double) -> Void
+    @ViewBuilder var leading: Leading
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MontrTheme.Spacing.s) {
+            MontrSectionLabel(title: title)
+
+            HStack(spacing: MontrTheme.Spacing.m) {
+                leading
+                    .frame(width: 16)
+
+                MontrSlider(
+                    value: $value,
+                    fill: .accent,
+                    accessibilityLabel: title,
+                    onDrag: onDrag,
+                    onCommit: onCommit
+                )
+                .opacity(isDimmed ? 0.5 : 1)
+
+                Image(systemName: trailingSymbol)
+                    .font(.system(size: 12))
+                    .foregroundColor(MontrTheme.textSecondary)
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
+
+                Text("\(Int(value.rounded()))%")
+                    .font(MontrTheme.Font.value)
+                    .foregroundColor(isDimmed ? MontrTheme.textSecondary : MontrTheme.textPrimary)
+                    .frame(width: 40, alignment: .trailing)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct ControlSymbol: View {
+    let name: String
+
+    var body: some View {
+        Image(systemName: name)
+            .font(.system(size: 12))
+            .foregroundColor(MontrTheme.textSecondary)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct MuteButton: View {
+    let isMuted: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "rectangle.on.rectangle")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(isSelected ? MontrTheme.teal : MontrTheme.textSecondary)
-
-                Text("All")
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                    .foregroundColor(isSelected ? MontrTheme.teal : MontrTheme.textSecondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? MontrTheme.teal.opacity(0.15) : Color.clear)
-            )
+            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
+                .font(.system(size: 12))
+                .foregroundColor(isMuted ? MontrTheme.warmOrange : MontrTheme.textSecondary)
+                .frame(width: 16, height: 16)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MontrPlainButtonStyle(padding: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)))
+        .help(isMuted ? "Unmute" : "Mute")
+        .accessibilityLabel(isMuted ? "Unmute" : "Mute")
+    }
+}
+
+/// Night Shift header, switch, temperature slider and scale labels.
+private struct NightShiftControl: View {
+    @Binding var temperature: Double
+    let isEnabled: Bool
+    let onToggle: (Bool) -> Void
+    let onCommit: (Double) -> Void
+
+    static let range: ClosedRange<Double> = 2700...6500
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MontrTheme.Spacing.s) {
+            HStack {
+                MontrSectionLabel(title: "Night Shift", systemImage: "moon.fill")
+
+                Spacer()
+
+                MontrSwitch(
+                    label: "Night Shift",
+                    isOn: Binding(get: { isEnabled }, set: onToggle),
+                    controlSize: .mini
+                )
+            }
+
+            // Left = cooler (6500K), right = warmer (2700K)
+            MontrSlider(
+                value: $temperature,
+                range: Self.range,
+                step: 50,
+                keyboardStep: 200,
+                isReversed: true,
+                fill: .spectrum([MontrTheme.teal, MontrTheme.warmOrange]),
+                accessibilityLabel: "Colour temperature",
+                accessibilityValue: { "\(Int($0)) kelvin" },
+                onCommit: onCommit
+            )
+            .disabled(!isEnabled)
+
+            HStack {
+                Text("Daylight")
+                Spacer()
+                Text(verbatim: "\(Int(temperature))K")
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundColor(isEnabled ? MontrTheme.textPrimary : MontrTheme.textSecondary)
+                Spacer()
+                Text("Candlelight")
+            }
+            .font(.system(size: 10))
+            .foregroundColor(MontrTheme.textSecondary)
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -284,495 +433,144 @@ private struct AllDisplaysContent: View {
     @State private var isMuted: Bool = false
     @State private var temperature: Double = 6500
 
-    // Temperature range: 2700K (warmest/candlelight) to 6500K (coolest/daylight)
-    private let minTemp: Double = 2700
-    private let maxTemp: Double = 6500
-
-    // Normalized value for temperature slider
-    private var normalizedTempValue: Double {
-        1.0 - (temperature - minTemp) / (maxTemp - minTemp)
+    private var volumeDisplays: [Display] {
+        displays.filter { brightnessController.supportsVolume(for: $0) }
     }
 
-    // Check if any display supports volume
-    private var anySupportsVolume: Bool {
-        displays.contains { brightnessController.supportsVolume(for: $0) }
-    }
-
-    // Check if any display supports contrast (external DDC displays)
-    private var anySupportsContrast: Bool {
-        displays.contains { $0.supportsDDC && !$0.isBuiltIn }
-    }
-
-    // Displays that support contrast
+    // Contrast is only supported for external DDC displays
     private var contrastDisplays: [Display] {
         displays.filter { $0.supportsDDC && !$0.isBuiltIn }
     }
 
-    // Calculate average brightness across all displays
     private var averageBrightness: Double {
         guard !displays.isEmpty else { return 100 }
         let total = displays.reduce(0) { $0 + brightnessController.getBrightness(for: $1) }
         return Double(total) / Double(displays.count)
     }
 
-    // Calculate average contrast across contrast-supporting displays
     private var averageContrast: Double {
         guard !contrastDisplays.isEmpty else { return 75 }
         let total = contrastDisplays.reduce(0) { $0 + brightnessController.getContrast(for: $1) }
         return Double(total) / Double(contrastDisplays.count)
     }
 
-    // Calculate average volume across volume-supporting displays
     private var averageVolume: Double {
-        let volumeDisplays = displays.filter { brightnessController.supportsVolume(for: $0) }
         guard !volumeDisplays.isEmpty else { return 50 }
         let total = volumeDisplays.reduce(0) { $0 + brightnessController.getVolume(for: $1) }
         return Double(total) / Double(volumeDisplays.count)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Header
+        VStack(alignment: .leading, spacing: MontrTheme.Spacing.l) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("All Displays")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(MontrTheme.Font.title)
                         .foregroundColor(MontrTheme.textPrimary)
 
                     Text("\(displays.count) connected")
-                        .font(.system(size: 11))
+                        .font(MontrTheme.Font.caption)
                         .foregroundColor(MontrTheme.textSecondary)
                 }
 
                 Spacer()
 
-                // Sync indicator
-                HStack(spacing: 4) {
-                    Image(systemName: "link")
-                        .font(.system(size: 9))
-                    Text("SYNC")
-                        .font(.system(size: 9, weight: .bold))
-                }
-                .foregroundColor(MontrTheme.teal)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(MontrTheme.teal.opacity(0.15))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(MontrTheme.teal.opacity(0.5), lineWidth: 1)
-                )
+                MontrBadge(text: "Synced", systemImage: "link")
+                    .help("Changes here apply to every connected display")
             }
 
-            // Brightness control
-            VStack(alignment: .leading, spacing: 8) {
-                Text("BRIGHTNESS")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(MontrTheme.textSecondary)
-                    .tracking(0.5)
-
-                HStack(spacing: 12) {
-                    Image(systemName: "sun.min.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    // Custom slider
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            // Track background
-                            Capsule()
-                                .fill(MontrTheme.sliderTrack)
-                                .frame(height: 6)
-
-                            // Filled track
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(
-                                    width: max(6, geometry.size.width * (brightness / 100)), height: 6)
-
-                            // Thumb
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 14, height: 14)
-                                .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                .offset(
-                                    x: max(
-                                        0,
-                                        min(
-                                            geometry.size.width - 14,
-                                            (geometry.size.width - 14) * (brightness / 100))))
+            SliderControl(
+                title: "Brightness",
+                value: $brightness,
+                trailingSymbol: "sun.max.fill",
+                onCommit: { value in
+                    Task {
+                        for display in displays {
+                            await brightnessController.setBrightness(for: display, value: Int(value))
                         }
-                        .frame(height: 20)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { gesture in
-                                    let newValue = min(
-                                        max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                    brightness = newValue
-                                }
-                                .onEnded { _ in
-                                    // Apply brightness to all displays
-                                    Task {
-                                        for display in displays {
-                                            await brightnessController.setBrightness(
-                                                for: display, value: Int(brightness))
-                                        }
-                                    }
-                                }
-                        )
                     }
-                    .frame(height: 20)
-
-                    Image(systemName: "sun.max.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    Text("\(Int(brightness))%")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(MontrTheme.textPrimary)
-                        .frame(width: 40, alignment: .trailing)
-                        .monospacedDigit()
                 }
+            ) {
+                ControlSymbol(name: "sun.min.fill")
             }
 
-            // Contrast control (only if any display supports it)
-            if anySupportsContrast {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("CONTRAST")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(MontrTheme.textSecondary)
-                        .tracking(0.5)
-
-                    HStack(spacing: 12) {
-                        Image(systemName: "circle.lefthalf.filled")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        // Custom slider
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                // Track background
-                                Capsule()
-                                    .fill(MontrTheme.sliderTrack)
-                                    .frame(height: 6)
-
-                                // Filled track
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(
-                                        width: max(6, geometry.size.width * (contrast / 100)), height: 6)
-
-                                // Thumb
-                                Circle()
-                                    .fill(.white)
-                                    .frame(width: 14, height: 14)
-                                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                    .offset(
-                                        x: max(
-                                            0,
-                                            min(
-                                                geometry.size.width - 14,
-                                                (geometry.size.width - 14) * (contrast / 100))))
+            if !contrastDisplays.isEmpty {
+                SliderControl(
+                    title: "Contrast",
+                    value: $contrast,
+                    trailingSymbol: "circle.righthalf.filled",
+                    onCommit: { value in
+                        Task {
+                            for display in contrastDisplays {
+                                await brightnessController.setContrast(for: display, value: Int(value))
                             }
-                            .frame(height: 20)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0)
-                                    .onChanged { gesture in
-                                        let newValue = min(
-                                            max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                        contrast = newValue
-                                    }
-                                    .onEnded { _ in
-                                        // Apply contrast to all DDC displays
-                                        Task {
-                                            for display in contrastDisplays {
-                                                await brightnessController.setContrast(
-                                                    for: display, value: Int(contrast))
-                                            }
-                                        }
-                                    }
-                            )
                         }
-                        .frame(height: 20)
-
-                        Image(systemName: "circle.righthalf.filled")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("\(Int(contrast))%")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(MontrTheme.textPrimary)
-                            .frame(width: 40, alignment: .trailing)
-                            .monospacedDigit()
                     }
+                ) {
+                    ControlSymbol(name: "circle.lefthalf.filled")
                 }
             }
 
-            // Volume control (only if any display supports it)
-            if anySupportsVolume {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("VOLUME")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(MontrTheme.textSecondary)
-                        .tracking(0.5)
-
-                    HStack(spacing: 12) {
-                        // Mute button
-                        Button {
-                            Task {
-                                for display in displays where brightnessController.supportsVolume(for: display) {
-                                    await brightnessController.setMuted(for: display, muted: !isMuted)
-                                }
-                                isMuted.toggle()
+            if !volumeDisplays.isEmpty {
+                SliderControl(
+                    title: "Volume",
+                    value: $volume,
+                    trailingSymbol: "speaker.wave.3.fill",
+                    isDimmed: isMuted,
+                    onDrag: { _ in
+                        // Adjusting volume unmutes
+                        if isMuted { setMuted(false) }
+                    },
+                    onCommit: { value in
+                        Task {
+                            for display in volumeDisplays {
+                                await brightnessController.setVolume(for: display, value: Int(value))
                             }
-                        } label: {
-                            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
-                                .font(.system(size: 12))
-                                .foregroundColor(isMuted ? MontrTheme.warmOrange : MontrTheme.textSecondary)
                         }
-                        .buttonStyle(.plain)
+                    }
+                ) {
+                    MuteButton(isMuted: isMuted) { setMuted(!isMuted) }
+                }
+            }
 
-                        // Volume slider
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                // Track background
-                                Capsule()
-                                    .fill(MontrTheme.sliderTrack)
-                                    .frame(height: 6)
-
-                                // Filled track
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(
-                                        width: max(6, geometry.size.width * (volume / 100)), height: 6)
-                                    .opacity(isMuted ? 0.4 : 1.0)
-
-                                // Thumb
-                                Circle()
-                                    .fill(.white)
-                                    .frame(width: 14, height: 14)
-                                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                    .offset(
-                                        x: max(
-                                            0,
-                                            min(
-                                                geometry.size.width - 14,
-                                                (geometry.size.width - 14) * (volume / 100))))
-                                    .opacity(isMuted ? 0.6 : 1.0)
-                            }
-                            .frame(height: 20)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0)
-                                    .onChanged { gesture in
-                                        let newValue = min(
-                                            max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                        volume = newValue
-                                        // Unmute when adjusting volume
-                                        if isMuted {
-                                            isMuted = false
-                                            Task {
-                                                for display in displays where brightnessController.supportsVolume(for: display) {
-                                                    await brightnessController.setMuted(for: display, muted: false)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    .onEnded { _ in
-                                        // Apply volume to all displays that support it
-                                        Task {
-                                            for display in displays where brightnessController.supportsVolume(for: display) {
-                                                await brightnessController.setVolume(
-                                                    for: display, value: Int(volume))
-                                            }
-                                        }
-                                    }
-                            )
+            NightShiftControl(
+                temperature: $temperature,
+                isEnabled: colorTempController.isEnabled,
+                onToggle: { newValue in
+                    Task {
+                        if newValue {
+                            await colorTempController.enable()
+                        } else {
+                            await colorTempController.disable()
                         }
-                        .frame(height: 20)
-
-                        Image(systemName: "speaker.wave.3.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("\(Int(volume))%")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(isMuted ? MontrTheme.textSecondary : MontrTheme.textPrimary)
-                            .frame(width: 40, alignment: .trailing)
-                            .monospacedDigit()
                     }
+                },
+                onCommit: { value in
+                    Task { await colorTempController.setGlobalTemperature(Int(value)) }
                 }
-            }
-
-            // Night Shift control (global - applies to all displays)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    HStack(spacing: 6) {
-                        Image(systemName: "moon.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("NIGHT SHIFT")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(MontrTheme.textSecondary)
-                            .tracking(0.5)
-                    }
-
-                    Spacer()
-
-                    // Toggle
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { colorTempController.isEnabled },
-                            set: { newValue in
-                                Task {
-                                    if newValue {
-                                        await colorTempController.enable()
-                                    } else {
-                                        await colorTempController.disable()
-                                    }
-                                }
-                            }
-                        )
-                    )
-                    .toggleStyle(TealToggleStyle())
-                    .labelsHidden()
-                    .scaleEffect(0.8)
-                }
-
-                // Temperature slider
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        // Gradient track: teal-ish on left (less warm) to orange on right (warmest)
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [MontrTheme.teal, MontrTheme.warmOrange],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(height: 6)
-                            .opacity(colorTempController.isEnabled ? 1.0 : 0.4)
-
-                        // Thumb
-                        Circle()
-                            .fill(.white)
-                            .frame(width: 14, height: 14)
-                            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                            .offset(
-                                x: max(
-                                    0,
-                                    min(
-                                        geometry.size.width - 14,
-                                        (geometry.size.width - 14) * normalizedTempValue)))
-                    }
-                    .frame(height: 20)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { gesture in
-                                guard colorTempController.isEnabled else { return }
-                                let normalized = min(
-                                    max(0, gesture.location.x / geometry.size.width), 1)
-                                // Invert: right = warmer (lower K), left = cooler (higher K)
-                                temperature = maxTemp - normalized * (maxTemp - minTemp)
-                            }
-                            .onEnded { _ in
-                                Task {
-                                    await colorTempController.setGlobalTemperature(Int(temperature))
-                                }
-                            }
-                    )
-                }
-                .frame(height: 20)
-
-                // Temperature info
-                HStack {
-                    Text("Warm")
-                        .font(.system(size: 9))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    Spacer()
-
-                    Text("\(Int(temperature))K")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(colorTempController.isEnabled ? MontrTheme.textPrimary : MontrTheme.textSecondary)
-                        .monospacedDigit()
-
-                    Spacer()
-
-                    Text("Candlelight")
-                        .font(.system(size: 9))
-                        .foregroundColor(MontrTheme.textSecondary)
-                }
-            }
+            )
         }
-        .padding(16)
+        .padding(MontrTheme.Spacing.l)
         .onAppear {
             brightness = averageBrightness
             contrast = averageContrast
             volume = averageVolume
+            isMuted = !volumeDisplays.isEmpty && volumeDisplays.allSatisfy { brightnessController.isMuted(for: $0) }
             temperature = Double(colorTempController.globalTemperature)
         }
         .onChange(of: colorTempController.globalTemperature) { _, newValue in
             temperature = Double(newValue)
         }
     }
-}
 
-// MARK: - Display Tab
-
-private struct DisplayTab: View {
-    let display: Display
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                // Connection indicator
-                Circle()
-                    .fill(MontrTheme.connectedGreen)
-                    .frame(width: 6, height: 6)
-
-                // Display name (truncated if needed)
-                Text(display.shortDisplayName)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                    .foregroundColor(isSelected ? MontrTheme.teal : MontrTheme.textSecondary)
-                    .lineLimit(1)
+    private func setMuted(_ muted: Bool) {
+        isMuted = muted
+        let targets = volumeDisplays
+        Task {
+            for display in targets {
+                await brightnessController.setMuted(for: display, muted: muted)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? MontrTheme.teal.opacity(0.15) : Color.clear)
-            )
         }
-        .buttonStyle(.plain)
     }
 }
 
@@ -789,16 +587,6 @@ private struct DisplayTabContent: View {
     @State private var isMuted: Bool = false
     @State private var temperature: Double = 6500
 
-    // Temperature range: 2700K (warmest/candlelight) to 6500K (coolest/daylight)
-    private let minTemp: Double = 2700
-    private let maxTemp: Double = 6500
-
-    // Normalized value: 0 = warm (left), 1 = cool (right)
-    // Left (0) = 6500K (less warm), Right (1) = 2700K (warmest/candlelight)
-    private var normalizedTempValue: Double {
-        1.0 - (temperature - minTemp) / (maxTemp - minTemp)
-    }
-
     private var supportsVolume: Bool {
         brightnessController.supportsVolume(for: display)
     }
@@ -809,389 +597,97 @@ private struct DisplayTabContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Display info header
-            HStack {
+        VStack(alignment: .leading, spacing: MontrTheme.Spacing.l) {
+            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(display.displayName)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(MontrTheme.Font.title)
                         .foregroundColor(MontrTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(display.displayName)
 
-                    Text(display.connectionType.displayName)
-                        .font(.system(size: 11))
-                        .foregroundColor(MontrTheme.textSecondary)
-                }
-
-                Spacer()
-
-                // Control method badge
-                Text(display.controlMethodBadge)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(MontrTheme.teal)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(MontrTheme.teal.opacity(0.15))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(MontrTheme.teal.opacity(0.5), lineWidth: 1)
-                    )
-            }
-
-            // Brightness control
-            VStack(alignment: .leading, spacing: 8) {
-                Text("BRIGHTNESS")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(MontrTheme.textSecondary)
-                    .tracking(0.5)
-
-                HStack(spacing: 12) {
-                    Image(systemName: "sun.min.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    // Custom slider
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            // Track background
-                            Capsule()
-                                .fill(MontrTheme.sliderTrack)
-                                .frame(height: 6)
-
-                            // Filled track
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(
-                                    width: max(6, geometry.size.width * (brightness / 100)), height: 6)
-
-                            // Thumb
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 14, height: 14)
-                                .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                .offset(
-                                    x: max(
-                                        0,
-                                        min(
-                                            geometry.size.width - 14,
-                                            (geometry.size.width - 14) * (brightness / 100))))
-                        }
-                        .frame(height: 20)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { gesture in
-                                    let newValue = min(
-                                        max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                    brightness = newValue
-                                }
-                                .onEnded { _ in
-                                    Task {
-                                        await brightnessController.setBrightness(
-                                            for: display, value: Int(brightness))
-                                    }
-                                }
-                        )
+                    if display.connectionType.displayName != display.displayName {
+                        Text(display.connectionType.displayName)
+                            .font(MontrTheme.Font.caption)
+                            .foregroundColor(MontrTheme.textSecondary)
                     }
-                    .frame(height: 20)
-
-                    Image(systemName: "sun.max.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    Text("\(Int(brightness))%")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(MontrTheme.textPrimary)
-                        .frame(width: 40, alignment: .trailing)
-                        .monospacedDigit()
                 }
+
+                Spacer(minLength: MontrTheme.Spacing.s)
+
+                MontrBadge(text: display.controlMethodBadge, tint: display.controlMethodTint)
+                    .help(display.controlMethodHelp)
             }
 
-            // Contrast control (only for DDC displays)
+            SliderControl(
+                title: "Brightness",
+                value: $brightness,
+                trailingSymbol: "sun.max.fill",
+                onCommit: { value in
+                    Task { await brightnessController.setBrightness(for: display, value: Int(value)) }
+                }
+            ) {
+                ControlSymbol(name: "sun.min.fill")
+            }
+
             if supportsContrast {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("CONTRAST")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(MontrTheme.textSecondary)
-                        .tracking(0.5)
-
-                    HStack(spacing: 12) {
-                        Image(systemName: "circle.lefthalf.filled")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        // Custom slider
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                // Track background
-                                Capsule()
-                                    .fill(MontrTheme.sliderTrack)
-                                    .frame(height: 6)
-
-                                // Filled track
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(
-                                        width: max(6, geometry.size.width * (contrast / 100)), height: 6)
-
-                                // Thumb
-                                Circle()
-                                    .fill(.white)
-                                    .frame(width: 14, height: 14)
-                                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                    .offset(
-                                        x: max(
-                                            0,
-                                            min(
-                                                geometry.size.width - 14,
-                                                (geometry.size.width - 14) * (contrast / 100))))
-                            }
-                            .frame(height: 20)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0)
-                                    .onChanged { gesture in
-                                        let newValue = min(
-                                            max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                        contrast = newValue
-                                    }
-                                    .onEnded { _ in
-                                        Task {
-                                            await brightnessController.setContrast(
-                                                for: display, value: Int(contrast))
-                                        }
-                                    }
-                            )
-                        }
-                        .frame(height: 20)
-
-                        Image(systemName: "circle.righthalf.filled")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("\(Int(contrast))%")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(MontrTheme.textPrimary)
-                            .frame(width: 40, alignment: .trailing)
-                            .monospacedDigit()
+                SliderControl(
+                    title: "Contrast",
+                    value: $contrast,
+                    trailingSymbol: "circle.righthalf.filled",
+                    onCommit: { value in
+                        Task { await brightnessController.setContrast(for: display, value: Int(value)) }
                     }
+                ) {
+                    ControlSymbol(name: "circle.lefthalf.filled")
                 }
             }
 
-            // Volume control (only for displays that support it)
             if supportsVolume {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("VOLUME")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(MontrTheme.textSecondary)
-                        .tracking(0.5)
-
-                    HStack(spacing: 12) {
-                        // Mute button
-                        Button {
-                            Task {
-                                await brightnessController.toggleMute(for: display)
-                            }
-                        } label: {
-                            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
-                                .font(.system(size: 12))
-                                .foregroundColor(isMuted ? MontrTheme.warmOrange : MontrTheme.textSecondary)
+                SliderControl(
+                    title: "Volume",
+                    value: $volume,
+                    trailingSymbol: "speaker.wave.3.fill",
+                    isDimmed: isMuted,
+                    onDrag: { _ in
+                        // Adjusting volume unmutes (once, not on every drag event)
+                        if isMuted {
+                            isMuted = false
+                            Task { await brightnessController.setMuted(for: display, muted: false) }
                         }
-                        .buttonStyle(.plain)
-
-                        // Volume slider
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                // Track background
-                                Capsule()
-                                    .fill(MontrTheme.sliderTrack)
-                                    .frame(height: 6)
-
-                                // Filled track
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [MontrTheme.tealDark, MontrTheme.teal],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(
-                                        width: max(6, geometry.size.width * (volume / 100)), height: 6)
-                                    .opacity(isMuted ? 0.4 : 1.0)
-
-                                // Thumb
-                                Circle()
-                                    .fill(.white)
-                                    .frame(width: 14, height: 14)
-                                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                                    .offset(
-                                        x: max(
-                                            0,
-                                            min(
-                                                geometry.size.width - 14,
-                                                (geometry.size.width - 14) * (volume / 100))))
-                                    .opacity(isMuted ? 0.6 : 1.0)
-                            }
-                            .frame(height: 20)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0)
-                                    .onChanged { gesture in
-                                        let newValue = min(
-                                            max(0, gesture.location.x / geometry.size.width * 100), 100)
-                                        volume = newValue
-                                        // Unmute when adjusting volume
-                                        if isMuted {
-                                            Task {
-                                                await brightnessController.setMuted(for: display, muted: false)
-                                            }
-                                        }
-                                    }
-                                    .onEnded { _ in
-                                        Task {
-                                            await brightnessController.setVolume(
-                                                for: display, value: Int(volume))
-                                        }
-                                    }
-                            )
-                        }
-                        .frame(height: 20)
-
-                        Image(systemName: "speaker.wave.3.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("\(Int(volume))%")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(isMuted ? MontrTheme.textSecondary : MontrTheme.textPrimary)
-                            .frame(width: 40, alignment: .trailing)
-                            .monospacedDigit()
+                    },
+                    onCommit: { value in
+                        Task { await brightnessController.setVolume(for: display, value: Int(value)) }
+                    }
+                ) {
+                    MuteButton(isMuted: isMuted) {
+                        Task { await brightnessController.toggleMute(for: display) }
                     }
                 }
             }
 
-            // Night Shift control (per-display)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    HStack(spacing: 6) {
-                        Image(systemName: "moon.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(MontrTheme.textSecondary)
-
-                        Text("NIGHT SHIFT")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(MontrTheme.textSecondary)
-                            .tracking(0.5)
+            NightShiftControl(
+                temperature: $temperature,
+                isEnabled: colorTempController.isEnabled,
+                onToggle: { newValue in
+                    Task {
+                        if newValue {
+                            await colorTempController.enable()
+                        } else {
+                            await colorTempController.disable()
+                        }
                     }
-
-                    Spacer()
-
-                    // Toggle
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { colorTempController.isEnabled },
-                            set: { newValue in
-                                Task {
-                                    if newValue {
-                                        await colorTempController.enable()
-                                    } else {
-                                        await colorTempController.disable()
-                                    }
-                                }
-                            }
-                        )
-                    )
-                    .toggleStyle(TealToggleStyle())
-                    .labelsHidden()
-                    .scaleEffect(0.8)
-                }
-
-                // Temperature slider
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        // Gradient track: teal-ish on left (less warm) to orange on right (warmest)
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [MontrTheme.teal, MontrTheme.warmOrange],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(height: 6)
-                            .opacity(colorTempController.isEnabled ? 1.0 : 0.4)
-
-                        // Thumb
-                        Circle()
-                            .fill(.white)
-                            .frame(width: 14, height: 14)
-                            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                            .offset(
-                                x: max(
-                                    0,
-                                    min(
-                                        geometry.size.width - 14,
-                                        (geometry.size.width - 14) * normalizedTempValue)))
+                },
+                onCommit: { value in
+                    // Individual display tab: only change this display
+                    Task {
+                        await colorTempController.setTemperatureForSingleDisplay(display, kelvin: Int(value))
                     }
-                    .frame(height: 20)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { gesture in
-                                guard colorTempController.isEnabled else { return }
-                                let normalized = min(
-                                    max(0, gesture.location.x / geometry.size.width), 1)
-                                // Invert: right = warmer (lower K), left = cooler (higher K)
-                                temperature = maxTemp - normalized * (maxTemp - minTemp)
-                            }
-                            .onEnded { _ in
-                                Task {
-                                    // Use single-display method since user is on individual display tab
-                                    await colorTempController.setTemperatureForSingleDisplay(display, kelvin: Int(temperature))
-                                }
-                            }
-                    )
                 }
-                .frame(height: 20)
-
-                // Temperature info
-                HStack {
-                    Text("Warm")
-                        .font(.system(size: 9))
-                        .foregroundColor(MontrTheme.textSecondary)
-
-                    Spacer()
-
-                    Text("\(Int(temperature))K")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(colorTempController.isEnabled ? MontrTheme.textPrimary : MontrTheme.textSecondary)
-                        .monospacedDigit()
-
-                    Spacer()
-
-                    Text("Candlelight")
-                        .font(.system(size: 9))
-                        .foregroundColor(MontrTheme.textSecondary)
-                }
-            }
+            )
         }
-        .padding(16)
+        .padding(MontrTheme.Spacing.l)
         .onAppear {
             brightness = Double(brightnessController.getBrightness(for: display))
             temperature = Double(colorTempController.getTemperature(for: display))
@@ -1203,67 +699,24 @@ private struct DisplayTabContent: View {
                 isMuted = brightnessController.isMuted(for: display)
             }
         }
-        .onChange(of: brightnessController.displayBrightness[display.stableIdentifier]) {
-            _, newValue in
-            if let newValue {
-                brightness = Double(newValue)
-            }
+        .onChange(of: brightnessController.displayBrightness[display.stableIdentifier]) { _, newValue in
+            if let newValue { brightness = Double(newValue) }
         }
-        .onChange(of: brightnessController.displayContrast[display.stableIdentifier]) {
-            _, newValue in
-            if let newValue {
-                contrast = Double(newValue)
-            }
+        .onChange(of: brightnessController.displayContrast[display.stableIdentifier]) { _, newValue in
+            if let newValue { contrast = Double(newValue) }
         }
-        .onChange(of: brightnessController.displayVolume[display.stableIdentifier]) {
-            _, newValue in
-            if let newValue {
-                volume = Double(newValue)
-            }
+        .onChange(of: brightnessController.displayVolume[display.stableIdentifier]) { _, newValue in
+            if let newValue { volume = Double(newValue) }
         }
-        .onChange(of: brightnessController.displayMuted[display.stableIdentifier]) {
-            _, newValue in
-            if let newValue {
-                isMuted = newValue
-            }
+        .onChange(of: brightnessController.displayMuted[display.stableIdentifier]) { _, newValue in
+            if let newValue { isMuted = newValue }
         }
-        .onChange(of: colorTempController.perDisplayTemperature[display.stableIdentifier]) {
-            _, newValue in
-            if let newValue {
-                temperature = Double(newValue)
-            }
+        .onChange(of: colorTempController.perDisplayTemperature[display.stableIdentifier]) { _, newValue in
+            if let newValue { temperature = Double(newValue) }
         }
         .onChange(of: colorTempController.globalTemperature) { _, newValue in
-            // Update if using global temperature
             if colorTempController.schedule.applyToAllDisplays {
                 temperature = Double(newValue)
-            }
-        }
-    }
-}
-
-// MARK: - Teal Toggle Style
-
-private struct TealToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-
-            ZStack {
-                Capsule()
-                    .fill(configuration.isOn ? MontrTheme.teal : MontrTheme.sliderTrack)
-                    .frame(width: 44, height: 24)
-
-                Circle()
-                    .fill(.white)
-                    .frame(width: 20, height: 20)
-                    .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-                    .offset(x: configuration.isOn ? 10 : -10)
-            }
-            .onTapGesture {
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
-                    configuration.isOn.toggle()
-                }
             }
         }
     }
@@ -1276,15 +729,16 @@ private struct ProfilesSection: View {
     @State private var showingNewProfile = false
     @State private var newProfileName = ""
 
+    private var trimmedName: String {
+        newProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("PROFILES")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(MontrTheme.textSecondary)
-                .tracking(0.5)
+        VStack(alignment: .leading, spacing: MontrTheme.Spacing.s) {
+            MontrSectionLabel(title: "Profiles")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: MontrTheme.Spacing.s) {
                     ForEach(profileManager.profiles) { profile in
                         ProfilePillButton(
                             name: profile.name,
@@ -1294,7 +748,6 @@ private struct ProfilesSection: View {
                         }
                     }
 
-                    // Add button
                     Button {
                         showingNewProfile = true
                     } label: {
@@ -1302,28 +755,33 @@ private struct ProfilesSection: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(MontrTheme.textSecondary)
                             .frame(width: 32, height: 32)
-                            .background(
-                                Circle()
-                                    .fill(MontrTheme.cardBackground)
-                            )
+                            .background(Circle().fill(MontrTheme.cardBackground))
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .help("Save current settings as a new profile")
+                    .accessibilityLabel("New profile")
+
+                    if profileManager.profiles.isEmpty {
+                        Text("Save your current setup as a profile")
+                            .font(MontrTheme.Font.caption)
+                            .foregroundColor(MontrTheme.textSecondary)
+                    }
                 }
             }
         }
         .alert("New Profile", isPresented: $showingNewProfile) {
-            TextField("Profile Name", text: $newProfileName)
+            TextField("Profile name", text: $newProfileName)
             Button("Cancel", role: .cancel) { newProfileName = "" }
             Button("Create") {
-                if !newProfileName.isEmpty {
-                    Task {
-                        _ = await profileManager.createProfile(name: newProfileName)
-                        newProfileName = ""
-                    }
-                }
+                let name = trimmedName
+                newProfileName = ""
+                guard !name.isEmpty else { return }
+                Task { _ = await profileManager.createProfile(name: name) }
             }
+            .disabled(trimmedName.isEmpty)
         } message: {
-            Text("Enter a name for the new profile")
+            Text("The profile saves the current brightness, contrast and Night Shift settings for every display.")
         }
     }
 }
@@ -1339,58 +797,75 @@ private struct ProfilePillButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: MontrTheme.Spacing.xs) {
                 if isActive {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
+                        .accessibilityHidden(true)
                 }
 
                 Text(name)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(MontrTheme.Font.calloutMedium)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             .foregroundColor(isActive ? .black : MontrTheme.textPrimary)
+            .frame(maxWidth: 140)
             .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.vertical, MontrTheme.Spacing.s)
             .background(
                 Capsule()
                     .fill(
                         isActive
                             ? MontrTheme.teal
-                            : (isHovering
-                                ? MontrTheme.cardBackground
-                                : MontrTheme.cardBackground.opacity(0.6)))
+                            : (isHovering ? MontrTheme.inputBackground : MontrTheme.cardBackground))
             )
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovering = hovering
-        }
+        .onHover { isHovering = $0 }
+        .help(isActive ? "\(name) (active)" : "Apply \(name)")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
 
 // MARK: - Empty Display State
 
 private struct EmptyDisplayState: View {
+    @StateObject private var displayManager = DisplayManager.shared
+
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: MontrTheme.Spacing.m) {
             Image(systemName: "display.trianglebadge.exclamationmark")
                 .font(.system(size: 28))
                 .foregroundColor(MontrTheme.textSecondary)
+                .accessibilityHidden(true)
 
-            VStack(spacing: 4) {
+            VStack(spacing: MontrTheme.Spacing.xxs) {
                 Text("No Displays Found")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(MontrTheme.Font.title)
                     .foregroundColor(MontrTheme.textPrimary)
 
-                Text("Connect an external display")
-                    .font(.system(size: 11))
+                Text("Montr picks up displays as soon as they're connected.")
+                    .font(MontrTheme.Font.caption)
                     .foregroundColor(MontrTheme.textSecondary)
+                    .multilineTextAlignment(.center)
             }
+
+            Button {
+                Task { await displayManager.refreshDisplays() }
+            } label: {
+                Label("Scan Again", systemImage: "arrow.clockwise")
+                    .font(MontrTheme.Font.calloutMedium)
+                    .foregroundColor(MontrTheme.teal)
+            }
+            .buttonStyle(MontrPlainButtonStyle(padding: EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
+        .padding(.horizontal, MontrTheme.Spacing.l)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: MontrTheme.Radius.large)
                 .fill(MontrTheme.cardBackground)
         )
     }
