@@ -28,11 +28,21 @@ struct BrightnessHUDView: View {
             }
             .frame(height: 8)
 
-            // Display name
-            Text(displayName)
-                .font(.caption)
-                .foregroundColor(.white.opacity(0.8))
+            // Display name and level
+            HStack(spacing: 6) {
+                Text(displayName)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text("\(brightness)%")
+                    .monospacedDigit()
+            }
+            .font(.caption)
+            .foregroundColor(.white.opacity(0.8))
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(displayName) brightness")
+        .accessibilityValue("\(brightness) percent")
         .padding(24)
         .frame(width: 200)
         .background(
@@ -70,6 +80,8 @@ final class BrightnessHUDController {
 
     private var hudWindow: NSWindow?
     private var hideTimer: Timer?
+    /// Incremented on every show so a fade-out that finishes late doesn't hide a newer HUD.
+    private var hideGeneration = 0
 
     private init() {
         setupNotificationObserver()
@@ -93,10 +105,8 @@ final class BrightnessHUDController {
     }
 
     func showHUD(brightness: Int, displayId: String) {
-        // Get display name
-        let displayName = DisplayManager.shared.displays
-            .first { $0.stableIdentifier == displayId }?
-            .displayName ?? "Display"
+        let display = DisplayManager.shared.displays.first { $0.stableIdentifier == displayId }
+        let displayName = display?.displayName ?? "Display"
 
         // Create or update window
         if hudWindow == nil {
@@ -107,10 +117,12 @@ final class BrightnessHUDController {
         let hudView = BrightnessHUDView(brightness: brightness, displayName: displayName)
         hudWindow?.contentView = NSHostingView(rootView: hudView)
 
-        // Position window
-        positionHUDWindow()
+        // Position on the display that changed, falling back to the main screen
+        positionHUDWindow(on: display.flatMap { screen(for: $0.id) })
 
-        // Show window
+        // Show window (cancels any in-flight fade-out)
+        hideGeneration += 1
+        hudWindow?.alphaValue = 1
         hudWindow?.orderFrontRegardless()
 
         // Auto-hide after delay
@@ -140,9 +152,16 @@ final class BrightnessHUDController {
         hudWindow = window
     }
 
-    private func positionHUDWindow() {
+    private func screen(for displayId: CGDirectDisplayID) -> NSScreen? {
+        NSScreen.screens.first {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+                == displayId
+        }
+    }
+
+    private func positionHUDWindow(on targetScreen: NSScreen?) {
         guard let window = hudWindow,
-              let screen = NSScreen.main else { return }
+              let screen = targetScreen ?? NSScreen.main else { return }
 
         let screenFrame = screen.visibleFrame
         let windowSize = window.frame.size
@@ -154,12 +173,19 @@ final class BrightnessHUDController {
     }
 
     private func hideHUD() {
+        guard let window = hudWindow else { return }
+        let generation = hideGeneration
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.3
-            hudWindow?.animator().alphaValue = 0
+            context.duration = reduceMotion ? 0 : 0.3
+            window.animator().alphaValue = 0
         } completionHandler: { [weak self] in
-            self?.hudWindow?.orderOut(nil)
-            self?.hudWindow?.alphaValue = 1
+            Task { @MainActor in
+                guard let self, self.hideGeneration == generation else { return }
+                window.orderOut(nil)
+                window.alphaValue = 1
+            }
         }
     }
 }

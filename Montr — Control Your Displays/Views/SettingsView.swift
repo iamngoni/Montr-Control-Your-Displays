@@ -4,19 +4,6 @@ import ServiceManagement
 import Sparkle
 import SwiftUI
 
-// MARK: - Settings Theme
-
-private enum SettingsTheme {
-    static let background = Color(red: 0.043, green: 0.051, blue: 0.067)  // #0b0d11
-    static let cardBackground = Color(red: 0.067, green: 0.075, blue: 0.094)  // #111318
-    static let inputBackground = Color(red: 0.20, green: 0.21, blue: 0.23)
-    static let teal = Color(red: 0.0, green: 0.78, blue: 0.73)
-    static let textPrimary = Color.white
-    static let textSecondary = Color(white: 0.55)
-    static let divider = Color(white: 0.25)
-    static let iconBackground = Color(red: 0.22, green: 0.23, blue: 0.25)
-}
-
 // MARK: - Settings Tab
 
 enum SettingsTab: String, CaseIterable {
@@ -54,7 +41,7 @@ struct SettingsView: View {
 
             // Divider between tab bar and content
             Rectangle()
-                .fill(SettingsTheme.divider)
+                .fill(MontrTheme.divider)
                 .frame(height: 1)
 
             // Content
@@ -81,7 +68,8 @@ struct SettingsView: View {
             }
         }
         .frame(width: 560, height: 480)
-        .background(SettingsTheme.background)
+        .background(MontrTheme.background)
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -123,28 +111,30 @@ private struct SettingsTabButton: View {
                         RoundedRectangle(cornerRadius: 12)
                             .fill(
                                 isSelected
-                                    ? SettingsTheme.teal
-                                    : SettingsTheme.cardBackground
+                                    ? MontrTheme.teal
+                                    : MontrTheme.cardBackground
                             )
                             .frame(width: 48, height: 40)
                     }
 
                     Image(systemName: tab.icon)
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(isSelected ? .black : SettingsTheme.textSecondary)
+                        .foregroundColor(isSelected ? .black : MontrTheme.textSecondary)
                 }
                 .frame(width: 48, height: 40)
 
                 Text(tab.rawValue)
                     .font(.system(size: 10))
-                    .foregroundColor(isSelected ? SettingsTheme.teal : SettingsTheme.textSecondary)
+                    .foregroundColor(isSelected ? MontrTheme.teal : MontrTheme.textSecondary)
             }
             .frame(width: 70)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering in
             isHovering = hovering
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -186,21 +176,19 @@ struct GeneralSettingsView: View {
                 // Launch at login
                 SettingsRowContent(
                     icon: "power",
-                    iconColor: SettingsTheme.teal
+                    iconColor: MontrTheme.teal
                 ) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Launch at login")
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(SettingsTheme.textPrimary)
+                                .foregroundColor(MontrTheme.textPrimary)
                             Text("Start Montr when you log in")
                                 .font(.system(size: 11))
-                                .foregroundColor(SettingsTheme.textSecondary)
+                                .foregroundColor(MontrTheme.textSecondary)
                         }
                         Spacer()
-                        Toggle("", isOn: $launchAtLogin)
-                            .toggleStyle(TealToggleStyle())
-                            .labelsHidden()
+                        MontrSwitch(label: "Launch at login", isOn: $launchAtLogin)
                     }
                 }
                 .onChange(of: launchAtLogin) { _, newValue in
@@ -210,27 +198,25 @@ struct GeneralSettingsView: View {
 
                 // Divider
                 Rectangle()
-                    .fill(SettingsTheme.divider)
+                    .fill(MontrTheme.divider)
                     .frame(height: 1)
 
                 // Restore display settings
                 SettingsRowContent(
                     icon: "arrow.counterclockwise",
-                    iconColor: SettingsTheme.teal
+                    iconColor: MontrTheme.teal
                 ) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Restore display settings on quit")
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(SettingsTheme.textPrimary)
-                            Text("Reset brightness when closing app")
+                                .foregroundColor(MontrTheme.textPrimary)
+                            Text("Put displays back the way they were when Montr quits")
                                 .font(.system(size: 11))
-                                .foregroundColor(SettingsTheme.textSecondary)
+                                .foregroundColor(MontrTheme.textSecondary)
                         }
                         Spacer()
-                        Toggle("", isOn: $restoreOnQuit)
-                            .toggleStyle(TealToggleStyle())
-                            .labelsHidden()
+                        MontrSwitch(label: "Restore display settings on quit", isOn: $restoreOnQuit)
                     }
                 }
                 .onChange(of: restoreOnQuit) { _, newValue in
@@ -239,52 +225,33 @@ struct GeneralSettingsView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(SettingsTheme.cardBackground)
+                    .fill(MontrTheme.cardBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(SettingsTheme.divider, lineWidth: 1)
+                    .stroke(MontrTheme.divider, lineWidth: 1)
             )
 
             // Quick Dim card
-            SettingsCard(icon: "sparkles", iconColor: SettingsTheme.teal, title: "Quick Dim") {
-                HStack(spacing: 16) {
-                    Text("Quick dim level:")
-                        .font(.system(size: 12))
-                        .foregroundColor(SettingsTheme.textSecondary)
+            SettingsCard(icon: "sun.min.fill", iconColor: MontrTheme.teal, title: "Quick Dim") {
+                HStack(spacing: MontrTheme.Spacing.l) {
+                    Text("Dim to")
+                        .font(MontrTheme.Font.callout)
+                        .foregroundColor(MontrTheme.textSecondary)
                         .fixedSize()
 
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            // Track background
-                            Capsule()
-                                .fill(SettingsTheme.inputBackground)
-                                .frame(height: 8)
-
-                            // Filled track
-                            Capsule()
-                                .fill(SettingsTheme.teal)
-                                .frame(
-                                    width: max(8, geometry.size.width * (quickDimPercentage / 50)),
-                                    height: 8)
-                        }
-                        .frame(height: 24)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { gesture in
-                                    let newValue = min(
-                                        max(5, gesture.location.x / geometry.size.width * 50), 50)
-                                    quickDimPercentage = round(newValue / 5) * 5
-                                }
-                        )
-                    }
-                    .frame(height: 24)
+                    MontrSlider(
+                        value: $quickDimPercentage,
+                        range: 5...50,
+                        step: 5,
+                        accessibilityLabel: "Quick Dim level"
+                    )
 
                     Text("\(Int(quickDimPercentage))%")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .font(MontrTheme.Font.value)
+                        .foregroundColor(MontrTheme.textPrimary)
                         .frame(width: 40, alignment: .trailing)
+                        .accessibilityHidden(true)
                 }
             }
             .onChange(of: quickDimPercentage) { _, newValue in
@@ -292,20 +259,18 @@ struct GeneralSettingsView: View {
             }
 
             // Privacy card
-            SettingsCard(icon: "gearshape.fill", iconColor: SettingsTheme.teal, title: "Privacy") {
+            SettingsCard(icon: "lock.shield", iconColor: MontrTheme.teal, title: "Privacy") {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Send crash reports (Sentry)")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(SettingsTheme.textPrimary)
+                            .foregroundColor(MontrTheme.textPrimary)
                         Text("Crash reports help us improve Montr. No personal data is collected.")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
                     }
                     Spacer()
-                    Toggle("", isOn: $sentryEnabled)
-                        .toggleStyle(TealToggleStyle())
-                        .labelsHidden()
+                    MontrSwitch(label: "Send crash reports", isOn: $sentryEnabled)
                 }
             }
             .onChange(of: sentryEnabled) { _, newValue in
@@ -320,23 +285,19 @@ struct GeneralSettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "sparkle")
                             .font(.system(size: 12))
-                            .foregroundColor(SettingsTheme.teal)
-                        Text("Check for Updates...")
-                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(MontrTheme.teal)
+                        Text("Check for Updates…")
+                            .font(MontrTheme.Font.calloutMedium)
                     }
-                    .foregroundColor(SettingsTheme.textPrimary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                    .foregroundColor(MontrTheme.textPrimary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
                     .background(
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(SettingsTheme.cardBackground)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(SettingsTheme.divider, lineWidth: 1)
+                        Capsule()
+                            .stroke(MontrTheme.divider, lineWidth: 1)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MontrPlainButtonStyle(cornerRadius: 20))
                 .disabled(!sparkleUpdater.canCheckForUpdates)
 
                 Spacer()
@@ -344,9 +305,9 @@ struct GeneralSettingsView: View {
                 Text(
                     "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")"
                 )
-                .font(.system(size: 12))
-                .foregroundColor(SettingsTheme.textSecondary)
-                .italic()
+                .font(MontrTheme.Font.callout)
+                .foregroundColor(MontrTheme.textSecondary)
+                .textSelection(.enabled)
             }
             .padding(.top, 8)
         }
@@ -382,17 +343,17 @@ struct DisplaysSettingsView: View {
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(SettingsTheme.iconBackground)
+                        .fill(MontrTheme.iconBackground)
                         .frame(width: 32, height: 32)
 
                     Image(systemName: "display.2")
                         .font(.system(size: 13))
-                        .foregroundColor(SettingsTheme.teal)
+                        .foregroundColor(MontrTheme.teal)
                 }
 
                 Text("Connected Displays")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(SettingsTheme.textPrimary)
+                    .foregroundColor(MontrTheme.textPrimary)
 
                 Spacer()
 
@@ -400,7 +361,7 @@ struct DisplaysSettingsView: View {
                     "\(displayManager.displays.count) display\(displayManager.displays.count == 1 ? "" : "s")"
                 )
                 .font(.system(size: 12))
-                .foregroundColor(SettingsTheme.textSecondary)
+                .foregroundColor(MontrTheme.textSecondary)
             }
             .padding(.horizontal, 4)
 
@@ -410,11 +371,11 @@ struct DisplaysSettingsView: View {
                     HStack {
                         Image(systemName: "display.trianglebadge.exclamationmark")
                             .font(.system(size: 14))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
 
                         Text("No displays connected")
                             .font(.system(size: 12))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
 
                         Spacer()
                     }
@@ -433,7 +394,7 @@ struct DisplaysSettingsView: View {
 
                         if index < displayManager.displays.count - 1 {
                             Rectangle()
-                                .fill(SettingsTheme.divider)
+                                .fill(MontrTheme.divider)
                                 .frame(height: 1)
                         }
                     }
@@ -441,11 +402,11 @@ struct DisplaysSettingsView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(SettingsTheme.cardBackground)
+                    .fill(MontrTheme.cardBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(SettingsTheme.divider, lineWidth: 1)
+                    .stroke(MontrTheme.divider, lineWidth: 1)
             )
 
             // Refresh button
@@ -460,19 +421,15 @@ struct DisplaysSettingsView: View {
                     Text("Refresh Displays")
                         .font(.system(size: 12))
                 }
-                .foregroundColor(SettingsTheme.textSecondary)
+                .foregroundColor(MontrTheme.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(SettingsTheme.divider, lineWidth: 1)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(Color.clear)
-                        )
+                        .stroke(MontrTheme.divider, lineWidth: 1)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MontrPlainButtonStyle(cornerRadius: 10, padding: EdgeInsets()))
         }
         .alert(
             "Rename Display",
@@ -487,8 +444,9 @@ struct DisplaysSettingsView: View {
             }
             Button("Save") {
                 if let display = editingDisplay {
+                    let trimmed = customName.trimmingCharacters(in: .whitespacesAndNewlines)
                     SettingsManager.shared.setCustomName(
-                        customName.isEmpty ? nil : customName,
+                        trimmed.isEmpty ? nil : trimmed,
                         for: String(display.id)
                     )
                     Task {
@@ -497,6 +455,8 @@ struct DisplaysSettingsView: View {
                 }
                 editingDisplay = nil
             }
+        } message: {
+            Text("Leave empty to use the name macOS reports.")
         }
     }
 }
@@ -511,59 +471,49 @@ private struct DisplayListRow: View {
             // Display icon
             ZStack {
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(SettingsTheme.inputBackground)
+                    .fill(MontrTheme.inputBackground)
                     .frame(width: 40, height: 40)
 
-                Image(systemName: "display")
+                Image(systemName: display.symbolName)
                     .font(.system(size: 15))
-                    .foregroundColor(SettingsTheme.textSecondary)
+                    .foregroundColor(MontrTheme.textSecondary)
             }
+            .accessibilityHidden(true)
 
             // Display info
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+                HStack(spacing: MontrTheme.Spacing.s) {
                     Text(display.displayName)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .font(MontrTheme.Font.body)
+                        .foregroundColor(MontrTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(display.displayName)
 
                     if isPrimary {
-                        Text("PRIMARY")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundColor(SettingsTheme.teal)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(
-                                RoundedRectangle(cornerRadius: 3)
-                                    .fill(SettingsTheme.teal.opacity(0.2))
-                            )
+                        MontrBadge(text: "Primary")
+                            .help("This is the main display (menu bar and Dock)")
                     }
                 }
 
-                Text(display.modelName)
-                    .font(.system(size: 11))
-                    .foregroundColor(SettingsTheme.textSecondary)
+                if display.modelName != display.displayName {
+                    Text(display.modelName)
+                        .font(MontrTheme.Font.caption)
+                        .foregroundColor(MontrTheme.textSecondary)
+                        .lineLimit(1)
+                }
             }
 
-            Spacer()
+            Spacer(minLength: MontrTheme.Spacing.s)
 
-            // DDC/CI badge
-            Text(display.controlMethodBadge)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundColor(SettingsTheme.teal)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(SettingsTheme.teal.opacity(0.15))
-                )
+            MontrBadge(text: display.controlMethodBadge, tint: display.controlMethodTint)
+                .help(display.controlMethodHelp)
 
-            // Rename button
-            Button(action: onRename) {
-                Text("Rename")
-                    .font(.system(size: 11))
-                    .foregroundColor(SettingsTheme.textSecondary)
-            }
-            .buttonStyle(.plain)
+            Button("Rename…", action: onRename)
+                .font(MontrTheme.Font.caption)
+                .foregroundColor(MontrTheme.textSecondary)
+                .buttonStyle(MontrPlainButtonStyle())
+                .accessibilityLabel("Rename \(display.displayName)")
         }
         .padding(16)
     }
@@ -582,13 +532,13 @@ struct NightShiftSettingsView: View {
     var body: some View {
         VStack(spacing: 12) {
             // Schedule card
-            SettingsCard(icon: "clock", iconColor: SettingsTheme.teal, title: "Schedule") {
+            SettingsCard(icon: "clock", iconColor: MontrTheme.teal, title: "Schedule") {
                 VStack(spacing: 12) {
                     // Mode dropdown row
                     HStack {
                         Text("Mode")
                             .font(.system(size: 12))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
 
                         Spacer()
 
@@ -600,23 +550,19 @@ struct NightShiftSettingsView: View {
                                 }
                             }
                         } label: {
-                            HStack(spacing: 6) {
-                                Text(schedule.mode.displayName)
-                                    .font(.system(size: 12))
-                                    .foregroundColor(SettingsTheme.textPrimary)
-
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(SettingsTheme.textSecondary)
-                            }
+                            Text(schedule.mode.displayName)
+                                .font(.system(size: 12))
+                                .foregroundColor(MontrTheme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(SettingsTheme.inputBackground)
+                                    .fill(MontrTheme.inputBackground)
                             )
                         }
                         .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .accessibilityLabel("Schedule mode")
                     }
 
                     // Custom time pickers (shown when mode is custom)
@@ -625,10 +571,10 @@ struct NightShiftSettingsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Start")
                                     .font(.system(size: 10))
-                                    .foregroundColor(SettingsTheme.textSecondary)
+                                    .foregroundColor(MontrTheme.textSecondary)
 
                                 Picker(
-                                    "",
+                                    "Start",
                                     selection: Binding(
                                         get: { schedule.customTimeRange?.start.hour ?? 22 },
                                         set: { hour in
@@ -648,16 +594,17 @@ struct NightShiftSettingsView: View {
                                         Text(String(format: "%02d:00", hour)).tag(hour)
                                     }
                                 }
+                                .labelsHidden()
                                 .frame(width: 90)
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("End")
                                     .font(.system(size: 10))
-                                    .foregroundColor(SettingsTheme.textSecondary)
+                                    .foregroundColor(MontrTheme.textSecondary)
 
                                 Picker(
-                                    "",
+                                    "End",
                                     selection: Binding(
                                         get: { schedule.customTimeRange?.end.hour ?? 7 },
                                         set: { hour in
@@ -670,6 +617,7 @@ struct NightShiftSettingsView: View {
                                         Text(String(format: "%02d:00", hour)).tag(hour)
                                     }
                                 }
+                                .labelsHidden()
                                 .frame(width: 90)
                             }
 
@@ -680,87 +628,50 @@ struct NightShiftSettingsView: View {
             }
 
             // Transition card with gradient slider
-            SettingsCard(icon: "sparkles", iconColor: .orange, title: "Transition") {
-                HStack(spacing: 12) {
-                    Text("Transition duration:")
-                        .font(.system(size: 12))
-                        .foregroundColor(SettingsTheme.textSecondary)
+            SettingsCard(icon: "sunset.fill", iconColor: MontrTheme.warmOrange, title: "Transition") {
+                HStack(spacing: MontrTheme.Spacing.m) {
+                    Text("Fade over")
+                        .font(MontrTheme.Font.callout)
+                        .foregroundColor(MontrTheme.textSecondary)
+                        .fixedSize()
 
-                    // Custom gradient slider
-                    GeometryReader { geometry in
-                        let normalizedValue = (Double(schedule.transitionDuration) - 1) / 119
-
-                        ZStack(alignment: .leading) {
-                            // Track background
-                            Capsule()
-                                .fill(SettingsTheme.inputBackground)
-                                .frame(height: 6)
-
-                            // Gradient fill
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [.orange, .yellow],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(
-                                    width: max(6, geometry.size.width * normalizedValue), height: 6)
-
-                            // Thumb
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 14, height: 14)
-                                .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
-                                .offset(
-                                    x: max(
-                                        0,
-                                        min(
-                                            geometry.size.width - 14,
-                                            (geometry.size.width - 14) * normalizedValue)))
-                        }
-                        .frame(height: 20)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { gesture in
-                                    let normalized = min(
-                                        max(0, gesture.location.x / geometry.size.width), 1)
-                                    schedule.transitionDuration = Int(1 + normalized * 119)
-                                }
-                                .onEnded { _ in
-                                    saveSchedule()
-                                }
-                        )
-                    }
-                    .frame(height: 20)
+                    MontrSlider(
+                        value: Binding(
+                            get: { Double(schedule.transitionDuration) },
+                            set: { schedule.transitionDuration = Int($0) }
+                        ),
+                        range: 1...120,
+                        step: 1,
+                        fill: .progress([.orange, .yellow]),
+                        accessibilityLabel: "Transition duration",
+                        accessibilityValue: { "\(Int($0)) minutes" },
+                        onCommit: { _ in saveSchedule() }
+                    )
 
                     Text("\(schedule.transitionDuration) min")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .font(MontrTheme.Font.value)
+                        .foregroundColor(MontrTheme.textPrimary)
                         .frame(width: 50, alignment: .trailing)
+                        .accessibilityHidden(true)
                 }
             }
 
             // Display Mode card
-            SettingsCard(icon: "display", iconColor: SettingsTheme.teal, title: "Display Mode") {
+            SettingsCard(icon: "display", iconColor: MontrTheme.teal, title: "Display Mode") {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Apply to all displays")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(SettingsTheme.textPrimary)
+                            .foregroundColor(MontrTheme.textPrimary)
 
                         Text("When disabled, each display can have its own color temperature.")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
                     }
 
                     Spacer()
 
-                    Toggle("", isOn: $schedule.applyToAllDisplays)
-                        .toggleStyle(TealToggleStyle())
-                        .labelsHidden()
+                    MontrSwitch(label: "Apply to all displays", isOn: $schedule.applyToAllDisplays)
                 }
             }
             .onChange(of: schedule.applyToAllDisplays) { _, _ in
@@ -807,14 +718,24 @@ struct ProfilesSettingsView: View {
                     onAddTrigger: { showingAddTrigger = true }
                 )
             } else {
-                VStack {
+                VStack(spacing: MontrTheme.Spacing.s) {
                     Spacer()
-                    Text("Select a profile")
-                        .font(.system(size: 12))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                    Image(systemName: "square.on.square")
+                        .font(.system(size: 24))
+                        .foregroundColor(MontrTheme.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(profileManager.profiles.isEmpty ? "No profiles yet" : "Select a profile")
+                        .font(MontrTheme.Font.body)
+                        .foregroundColor(MontrTheme.textPrimary)
+                    if profileManager.profiles.isEmpty {
+                        Text("Use + under Profiles in the menu bar to save your current setup.")
+                            .font(MontrTheme.Font.caption)
+                            .foregroundColor(MontrTheme.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
                     Spacer()
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 300)
             }
         }
         .onAppear {
@@ -848,7 +769,7 @@ private struct ProfileListRow: View {
             HStack {
                 Text(profile.name)
                     .font(.system(size: 13, weight: isSelected ? .medium : .regular))
-                    .foregroundColor(isSelected ? .black : SettingsTheme.textPrimary)
+                    .foregroundColor(isSelected ? .black : MontrTheme.textPrimary)
                     .lineLimit(1)
 
                 Spacer()
@@ -856,7 +777,7 @@ private struct ProfileListRow: View {
                 if isActive && !isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(SettingsTheme.teal)
+                        .foregroundColor(MontrTheme.teal)
                 }
             }
             .padding(.horizontal, 12)
@@ -865,8 +786,8 @@ private struct ProfileListRow: View {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(
                         isSelected
-                            ? SettingsTheme.teal
-                            : (isHovering ? SettingsTheme.cardBackground : Color.clear))
+                            ? MontrTheme.teal
+                            : (isHovering ? MontrTheme.cardBackground : Color.clear))
             )
         }
         .buttonStyle(.plain)
@@ -882,13 +803,26 @@ private struct ProfileDetailPanel: View {
 
     @StateObject private var profileManager = ProfileManager.shared
     @State private var name: String
-    @State private var autoActivationEnabled: Bool
+    @FocusState private var isNameFocused: Bool
 
     init(profile: Profile, onAddTrigger: @escaping () -> Void) {
         self.profile = profile
         self.onAddTrigger = onAddTrigger
         _name = State(initialValue: profile.name)
-        _autoActivationEnabled = State(initialValue: true)
+    }
+
+    /// Save the name when editing ends (Return or focus leaving the field).
+    /// Empty names are rejected and the field reverts.
+    private func commitName() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            name = profile.name
+            return
+        }
+        name = trimmed
+        if trimmed != profile.name {
+            profileManager.renameProfile(profile, to: trimmed)
+        }
     }
 
     var body: some View {
@@ -897,62 +831,60 @@ private struct ProfileDetailPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NAME")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(SettingsTheme.textSecondary)
+                    .foregroundColor(MontrTheme.textSecondary)
                     .tracking(0.5)
 
-                TextField("", text: $name)
+                TextField("Profile name", text: $name)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
-                    .foregroundColor(SettingsTheme.textPrimary)
+                    .foregroundColor(MontrTheme.textPrimary)
+                    .focused($isNameFocused)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                     .background(
                         RoundedRectangle(cornerRadius: 10)
-                            .fill(SettingsTheme.cardBackground)
+                            .fill(MontrTheme.cardBackground)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 10)
-                            .stroke(SettingsTheme.divider, lineWidth: 1)
+                            .stroke(isNameFocused ? MontrTheme.teal : MontrTheme.divider, lineWidth: 1)
                     )
-                    .onSubmit {
-                        profileManager.renameProfile(profile, to: name)
+                    .onSubmit(commitName)
+                    .onChange(of: isNameFocused) { _, focused in
+                        if !focused { commitName() }
                     }
+                    .accessibilityLabel("Profile name")
             }
 
-            // Auto-Activation row with icon
-            HStack(spacing: 12) {
+            // Auto-activation header
+            HStack(spacing: MontrTheme.Spacing.m) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(SettingsTheme.iconBackground)
+                        .fill(MontrTheme.iconBackground)
                         .frame(width: 32, height: 32)
 
-                    Image(systemName: "clock")
+                    Image(systemName: "bolt.fill")
                         .font(.system(size: 13))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                        .foregroundColor(MontrTheme.teal)
                 }
+                .accessibilityHidden(true)
 
-                Text("Auto-Activation")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(SettingsTheme.textPrimary)
-
-                Spacer()
-
-                Toggle("", isOn: $autoActivationEnabled)
-                    .toggleStyle(TealToggleStyle())
-                    .labelsHidden()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Auto-Activation")
+                        .font(MontrTheme.Font.body)
+                        .foregroundColor(MontrTheme.textPrimary)
+                    Text(
+                        profile.triggers.isEmpty
+                            ? "Add a trigger to switch to this profile automatically."
+                            : "Montr switches to this profile when a trigger matches."
+                    )
+                    .font(MontrTheme.Font.caption)
+                    .foregroundColor(MontrTheme.textSecondary)
+                }
             }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(SettingsTheme.cardBackground)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(SettingsTheme.divider, lineWidth: 1)
-            )
 
-            // Triggers card (shown when auto-activation is enabled)
-            if autoActivationEnabled {
+            // Triggers card
+            Group {
                 VStack(spacing: 0) {
                     // Existing triggers
                     ForEach(profile.triggers) { trigger in
@@ -962,34 +894,36 @@ private struct ProfileDetailPanel: View {
 
                         if trigger.id != profile.triggers.last?.id {
                             Rectangle()
-                                .fill(SettingsTheme.divider)
+                                .fill(MontrTheme.divider)
                                 .frame(height: 1)
                         }
                     }
 
                     // Add Trigger button
-                    Button(action: onAddTrigger) {
-                        Text("Add Trigger...")
-                            .font(.system(size: 12))
-                            .foregroundColor(SettingsTheme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
+                    if !profile.triggers.isEmpty {
+                        Rectangle()
+                            .fill(MontrTheme.divider)
+                            .frame(height: 1)
+                            .padding(.bottom, 6)
                     }
-                    .buttonStyle(.plain)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(SettingsTheme.divider, lineWidth: 1)
-                    )
-                    .padding(.top, profile.triggers.isEmpty ? 0 : 8)
+
+                    Button(action: onAddTrigger) {
+                        Label("Add Trigger…", systemImage: "plus")
+                            .font(MontrTheme.Font.calloutMedium)
+                            .foregroundColor(MontrTheme.teal)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(MontrPlainButtonStyle())
                 }
                 .padding(12)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(SettingsTheme.cardBackground)
+                        .fill(MontrTheme.cardBackground)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(SettingsTheme.divider, lineWidth: 1)
+                        .stroke(MontrTheme.divider, lineWidth: 1)
                 )
             }
 
@@ -1010,8 +944,9 @@ private struct ProfileDetailPanel: View {
                         .padding(.vertical, 14)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(SettingsTheme.teal)
+                                .fill(MontrTheme.teal)
                         )
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
 
@@ -1023,20 +958,20 @@ private struct ProfileDetailPanel: View {
                 } label: {
                     Text("Update with Current Settings")
                         .font(.system(size: 12))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                        .foregroundColor(MontrTheme.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(
                             RoundedRectangle(cornerRadius: 10)
-                                .stroke(SettingsTheme.divider, lineWidth: 1)
+                                .stroke(MontrTheme.divider, lineWidth: 1)
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MontrPlainButtonStyle(cornerRadius: 10, padding: EdgeInsets()))
+                .help("Replace this profile's saved values with the current display settings")
             }
         }
         .onChange(of: profile.id) { _, _ in
             name = profile.name
-            autoActivationEnabled = true
         }
     }
 }
@@ -1047,39 +982,52 @@ private struct TriggerRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "clock")
+            Image(systemName: symbolForTrigger)
                 .font(.system(size: 12))
-                .foregroundColor(SettingsTheme.textSecondary)
+                .foregroundColor(MontrTheme.textSecondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
 
             Text(descriptionForTrigger)
-                .font(.system(size: 12))
-                .foregroundColor(SettingsTheme.textPrimary)
+                .font(MontrTheme.Font.callout)
+                .foregroundColor(MontrTheme.textPrimary)
 
             Spacer()
 
             Button(action: onRemove) {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(SettingsTheme.textSecondary)
+                    .foregroundColor(MontrTheme.textSecondary)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MontrPlainButtonStyle())
+            .help("Remove trigger")
+            .accessibilityLabel("Remove trigger: \(descriptionForTrigger)")
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 6)
+    }
+
+    private var symbolForTrigger: String {
+        switch trigger.type {
+        case .connectedDisplays: return "display.2"
+        case .timeOfDay: return "clock"
+        case .powerSource: return trigger.requiresBattery == true ? "battery.75percent" : "powerplug"
+        }
     }
 
     private var descriptionForTrigger: String {
         switch trigger.type {
         case .connectedDisplays:
             if let displays = trigger.requiredDisplayIds, !displays.isEmpty {
-                return "When \(displays.count) display(s) connected"
+                return displays.count == 1
+                    ? "When a specific display is connected"
+                    : "When \(displays.count) specific displays are connected"
             }
-            return "When specific displays connected"
+            return "When specific displays are connected"
         case .timeOfDay:
             if let range = trigger.timeRange {
-                return
-                    "Between \(String(format: "%d:00", range.start.hour)) and \(String(format: "%d:00", range.end.hour))"
+                return "Between \(String(format: "%02d:00", range.start.hour)) and \(String(format: "%02d:00", range.end.hour))"
             }
-            return "Time of day"
+            return "At a time of day"
         case .powerSource:
             return trigger.requiresBattery == true ? "When on battery" : "When plugged in"
         }
@@ -1108,13 +1056,13 @@ private struct AddTriggerSheet: View {
                 Button("Cancel") {
                     dismiss()
                 }
-                .foregroundColor(SettingsTheme.textSecondary)
+                .keyboardShortcut(.cancelAction)
 
                 Spacer()
 
                 Text("Add Trigger")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(SettingsTheme.textPrimary)
+                    .foregroundColor(MontrTheme.textPrimary)
 
                 Spacer()
 
@@ -1122,26 +1070,29 @@ private struct AddTriggerSheet: View {
                     addTrigger()
                     dismiss()
                 }
-                .foregroundColor(SettingsTheme.teal)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canAdd)
+                .help(addDisabledReason ?? "Add this trigger")
             }
             .padding()
 
             Divider()
-                .background(SettingsTheme.divider)
+                .background(MontrTheme.divider)
 
             VStack(alignment: .leading, spacing: 16) {
                 // Trigger type
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Trigger Type")
                         .font(.system(size: 11))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                        .foregroundColor(MontrTheme.textSecondary)
 
-                    Picker("", selection: $selectedType) {
+                    Picker("Trigger type", selection: $selectedType) {
                         Text("Time").tag(AutoActivationTrigger.TriggerType.timeOfDay)
                         Text("Power").tag(AutoActivationTrigger.TriggerType.powerSource)
                         Text("Displays").tag(AutoActivationTrigger.TriggerType.connectedDisplays)
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
 
                 // Type-specific options
@@ -1151,24 +1102,26 @@ private struct AddTriggerSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Start")
                                 .font(.system(size: 10))
-                                .foregroundColor(SettingsTheme.textSecondary)
-                            Picker("", selection: $startHour) {
+                                .foregroundColor(MontrTheme.textSecondary)
+                            Picker("Start", selection: $startHour) {
                                 ForEach(0..<24) { hour in
                                     Text(String(format: "%02d:00", hour)).tag(hour)
                                 }
                             }
+                            .labelsHidden()
                             .frame(width: 90)
                         }
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("End")
                                 .font(.system(size: 10))
-                                .foregroundColor(SettingsTheme.textSecondary)
-                            Picker("", selection: $endHour) {
+                                .foregroundColor(MontrTheme.textSecondary)
+                            Picker("End", selection: $endHour) {
                                 ForEach(0..<24) { hour in
                                     Text(String(format: "%02d:00", hour)).tag(hour)
                                 }
                             }
+                            .labelsHidden()
                             .frame(width: 90)
                         }
                     }
@@ -1177,48 +1130,44 @@ private struct AddTriggerSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Activate when")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
 
-                        Picker("", selection: $requiresBattery) {
+                        Picker("Activate when", selection: $requiresBattery) {
                             Text("On Battery").tag(true)
                             Text("Plugged In").tag(false)
                         }
                         .pickerStyle(.segmented)
+                        .labelsHidden()
                     }
 
                 case .connectedDisplays:
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Required displays")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
 
                         if displayManager.displays.isEmpty {
                             Text("No displays connected")
                                 .font(.system(size: 11))
-                                .foregroundColor(SettingsTheme.textSecondary)
+                                .foregroundColor(MontrTheme.textSecondary)
                         } else {
                             ForEach(displayManager.displays) { display in
-                                HStack {
-                                    Image(
-                                        systemName: selectedDisplayIds.contains(
-                                            display.stableIdentifier)
-                                            ? "checkmark.square.fill" : "square"
+                                Toggle(
+                                    display.displayName,
+                                    isOn: Binding(
+                                        get: { selectedDisplayIds.contains(display.stableIdentifier) },
+                                        set: { isOn in
+                                            if isOn {
+                                                selectedDisplayIds.insert(display.stableIdentifier)
+                                            } else {
+                                                selectedDisplayIds.remove(display.stableIdentifier)
+                                            }
+                                        }
                                     )
-                                    .foregroundColor(
-                                        selectedDisplayIds.contains(display.stableIdentifier)
-                                            ? SettingsTheme.teal : SettingsTheme.textSecondary)
-                                    Text(display.displayName)
-                                        .font(.system(size: 11))
-                                        .foregroundColor(SettingsTheme.textPrimary)
-                                }
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    if selectedDisplayIds.contains(display.stableIdentifier) {
-                                        selectedDisplayIds.remove(display.stableIdentifier)
-                                    } else {
-                                        selectedDisplayIds.insert(display.stableIdentifier)
-                                    }
-                                }
+                                )
+                                .toggleStyle(.checkbox)
+                                .font(MontrTheme.Font.callout)
+                                .foregroundColor(MontrTheme.textPrimary)
                             }
                         }
                     }
@@ -1228,9 +1177,23 @@ private struct AddTriggerSheet: View {
             }
             .padding()
         }
-        .frame(width: 320, height: 280)
-        .background(SettingsTheme.background)
+        .frame(width: 340, height: 300)
+        .background(MontrTheme.background)
+        .preferredColorScheme(.dark)
     }
+
+    private var addDisabledReason: String? {
+        switch selectedType {
+        case .timeOfDay where startHour == endHour:
+            return "Start and end times must be different"
+        case .connectedDisplays where selectedDisplayIds.isEmpty:
+            return "Select at least one display"
+        default:
+            return nil
+        }
+    }
+
+    private var canAdd: Bool { addDisabledReason == nil }
 
     private func addTrigger() {
         let trigger: AutoActivationTrigger
@@ -1270,62 +1233,60 @@ struct ShortcutsSettingsView: View {
     var body: some View {
         VStack(spacing: 12) {
             // Media Keys Card
-            SettingsRow(icon: "keyboard", iconColor: SettingsTheme.teal) {
+            SettingsRow(icon: "keyboard", iconColor: MontrTheme.teal) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Use media keys for external displays")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(SettingsTheme.textPrimary)
+                            .foregroundColor(MontrTheme.textPrimary)
                         Text("Control brightness and volume with F-keys")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
                     }
                     Spacer()
-                    Toggle("", isOn: $mediaKeysEnabled)
-                        .toggleStyle(TealToggleStyle())
-                        .labelsHidden()
+                    MontrSwitch(label: "Use media keys for external displays", isOn: $mediaKeysEnabled)
                         .onChange(of: mediaKeysEnabled) { _, newValue in
                             mediaKeyManager.setEnabled(newValue)
                         }
                 }
             }
 
-            SettingsCard(icon: "command", iconColor: SettingsTheme.teal, title: "Global Shortcuts")
+            SettingsCard(icon: "command", iconColor: MontrTheme.teal, title: "Global Shortcuts")
             {
                 VStack(spacing: 8) {
                     ForEach(HotkeyManager.HotkeyAction.allCases, id: \.self) { action in
                         HStack {
                             Text(action.rawValue)
                                 .font(.system(size: 12))
-                                .foregroundColor(SettingsTheme.textPrimary)
+                                .foregroundColor(MontrTheme.textPrimary)
 
                             Spacer()
 
                             if let hotkey = hotkeyManager.registeredHotkeys[action] {
                                 Text(hotkey.displayString)
                                     .font(.system(size: 10, weight: .medium))
-                                    .foregroundColor(SettingsTheme.textPrimary)
+                                    .foregroundColor(MontrTheme.textPrimary)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
                                     .background(
                                         RoundedRectangle(cornerRadius: 4)
-                                            .fill(SettingsTheme.inputBackground)
+                                            .fill(MontrTheme.inputBackground)
                                     )
                             } else {
                                 Text("Not set")
                                     .font(.system(size: 10))
-                                    .foregroundColor(SettingsTheme.textSecondary)
+                                    .foregroundColor(MontrTheme.textSecondary)
                             }
                         }
                     }
                 }
             }
 
-            SettingsCard(icon: "hand.raised", iconColor: SettingsTheme.teal, title: "Permissions") {
+            SettingsCard(icon: "hand.raised", iconColor: MontrTheme.teal, title: "Permissions") {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Global shortcuts require Accessibility permission")
                         .font(.system(size: 11))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                        .foregroundColor(MontrTheme.textSecondary)
 
                     Button {
                         NSWorkspace.shared.open(
@@ -1334,11 +1295,12 @@ struct ShortcutsSettingsView: View {
                                     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
                             )!)
                     } label: {
-                        Text("Open Accessibility Settings")
-                            .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.teal)
+                        Label("Open Accessibility Settings", systemImage: "arrow.up.forward.app")
+                            .font(MontrTheme.Font.caption)
+                            .foregroundColor(MontrTheme.teal)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MontrPlainButtonStyle())
+                    .padding(.leading, -6)
                 }
             }
 
@@ -1348,15 +1310,16 @@ struct ShortcutsSettingsView: View {
                 } label: {
                     Text("Reset to Defaults")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .foregroundColor(MontrTheme.textPrimary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(SettingsTheme.cardBackground)
+                                .fill(MontrTheme.cardBackground)
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MontrPlainButtonStyle(padding: EdgeInsets()))
+                .help("Restore the default keyboard shortcuts")
 
                 Spacer()
             }
@@ -1368,30 +1331,29 @@ struct ShortcutsSettingsView: View {
 
 struct AdvancedSettingsView: View {
     @State private var contrastEnabled = SettingsManager.shared.contrastEnabled
+    @State private var confirmingReset = false
 
     var body: some View {
         VStack(spacing: 12) {
-            SettingsRow(icon: "slider.horizontal.below.rectangle", iconColor: SettingsTheme.teal) {
+            SettingsRow(icon: "slider.horizontal.below.rectangle", iconColor: MontrTheme.teal) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Enable contrast control")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(SettingsTheme.textPrimary)
+                            .foregroundColor(MontrTheme.textPrimary)
                         Text("Shows contrast slider for DDC/CI displays")
                             .font(.system(size: 11))
-                            .foregroundColor(SettingsTheme.textSecondary)
+                            .foregroundColor(MontrTheme.textSecondary)
                     }
                     Spacer()
-                    Toggle("", isOn: $contrastEnabled)
-                        .toggleStyle(TealToggleStyle())
-                        .labelsHidden()
+                    MontrSwitch(label: "Enable contrast control", isOn: $contrastEnabled)
                 }
             }
             .onChange(of: contrastEnabled) { _, newValue in
                 SettingsManager.shared.contrastEnabled = newValue
             }
 
-            SettingsCard(icon: "ladybug", iconColor: SettingsTheme.teal, title: "Debug") {
+            SettingsCard(icon: "ladybug", iconColor: MontrTheme.teal, title: "Debug") {
                 VStack(alignment: .leading, spacing: 10) {
                     Button {
                         Task {
@@ -1404,41 +1366,54 @@ struct AdvancedSettingsView: View {
                             Text("Refresh Displays")
                                 .font(.system(size: 11))
                         }
-                        .foregroundColor(SettingsTheme.teal)
+                        .foregroundColor(MontrTheme.teal)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MontrPlainButtonStyle())
+                    .padding(.leading, -6)
 
                     Button {
-                        SettingsManager.shared.resetAllSettings()
+                        confirmingReset = true
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "trash")
                                 .font(.system(size: 10))
-                            Text("Reset All Settings")
+                            Text("Reset All Settings…")
                                 .font(.system(size: 11))
                         }
-                        .foregroundColor(.red)
+                        .foregroundColor(MontrTheme.destructive)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MontrPlainButtonStyle())
+                    .padding(.leading, -6)
                 }
             }
+            .confirmationDialog(
+                "Reset all Montr settings?",
+                isPresented: $confirmingReset
+            ) {
+                Button("Reset All Settings", role: .destructive) {
+                    SettingsManager.shared.resetAllSettings()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This deletes your profiles, display names, Night Shift schedule, shortcuts and preferences. It can't be undone.")
+            }
 
-            SettingsCard(icon: "info.circle", iconColor: SettingsTheme.teal, title: "About") {
+            SettingsCard(icon: "info.circle", iconColor: MontrTheme.teal, title: "About") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Montr")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(SettingsTheme.textPrimary)
+                            .foregroundColor(MontrTheme.textPrimary)
                         Spacer()
                         Text(
                             "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")"
                         )
                         .font(.system(size: 11))
-                        .foregroundColor(SettingsTheme.textSecondary)
+                        .foregroundColor(MontrTheme.textSecondary)
                     }
 
                     Divider()
-                        .background(SettingsTheme.divider)
+                        .background(MontrTheme.divider)
 
                     Link(destination: URL(string: "https://montr.iamngoni.dev")!) {
                         HStack(spacing: 6) {
@@ -1447,8 +1422,10 @@ struct AdvancedSettingsView: View {
                             Text("Website")
                                 .font(.system(size: 11))
                         }
-                        .foregroundColor(SettingsTheme.teal)
+                        .foregroundColor(MontrTheme.teal)
                     }
+                    .buttonStyle(MontrPlainButtonStyle())
+                    .padding(.leading, -6)
 
                     Link(destination: URL(string: "mailto:ngmangudya@codecraftsolutions.co.za")!) {
                         HStack(spacing: 6) {
@@ -1457,7 +1434,7 @@ struct AdvancedSettingsView: View {
                             Text("Report an Issue")
                                 .font(.system(size: 11))
                         }
-                        .foregroundColor(SettingsTheme.teal)
+                        .foregroundColor(MontrTheme.teal)
                     }
                 }
             }
@@ -1469,7 +1446,7 @@ struct AdvancedSettingsView: View {
 
 private struct SettingsRow<Content: View>: View {
     let icon: String
-    var iconColor: Color = SettingsTheme.teal
+    var iconColor: Color = MontrTheme.teal
     var badge: String? = nil
     @ViewBuilder let content: Content
 
@@ -1478,7 +1455,7 @@ private struct SettingsRow<Content: View>: View {
             // Icon with background
             ZStack {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(SettingsTheme.iconBackground)
+                    .fill(MontrTheme.iconBackground)
                     .frame(width: 40, height: 40)
 
                 Image(systemName: icon)
@@ -1489,15 +1466,15 @@ private struct SettingsRow<Content: View>: View {
                 if let badge = badge {
                     Text(badge)
                         .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .foregroundColor(MontrTheme.textPrimary)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 3)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(SettingsTheme.cardBackground)
+                                .fill(MontrTheme.cardBackground)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 4)
-                                        .stroke(SettingsTheme.divider, lineWidth: 1)
+                                        .stroke(MontrTheme.divider, lineWidth: 1)
                                 )
                         )
                         .offset(x: -12, y: -6)
@@ -1509,11 +1486,11 @@ private struct SettingsRow<Content: View>: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(SettingsTheme.cardBackground)
+                .fill(MontrTheme.cardBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(SettingsTheme.divider, lineWidth: 1)
+                .stroke(MontrTheme.divider, lineWidth: 1)
         )
     }
 }
@@ -1521,7 +1498,7 @@ private struct SettingsRow<Content: View>: View {
 // Row content without background - for use in grouped cards with dividers
 private struct SettingsRowContent<Content: View>: View {
     let icon: String
-    var iconColor: Color = SettingsTheme.teal
+    var iconColor: Color = MontrTheme.teal
     var badge: String? = nil
     @ViewBuilder let content: Content
 
@@ -1530,7 +1507,7 @@ private struct SettingsRowContent<Content: View>: View {
             // Icon with background
             ZStack {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(SettingsTheme.iconBackground)
+                    .fill(MontrTheme.iconBackground)
                     .frame(width: 40, height: 40)
 
                 Image(systemName: icon)
@@ -1541,15 +1518,15 @@ private struct SettingsRowContent<Content: View>: View {
                 if let badge = badge {
                     Text(badge)
                         .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(SettingsTheme.textPrimary)
+                        .foregroundColor(MontrTheme.textPrimary)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 3)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(SettingsTheme.cardBackground)
+                                .fill(MontrTheme.cardBackground)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 4)
-                                        .stroke(SettingsTheme.divider, lineWidth: 1)
+                                        .stroke(MontrTheme.divider, lineWidth: 1)
                                 )
                         )
                         .offset(x: -12, y: -6)
@@ -1564,7 +1541,7 @@ private struct SettingsRowContent<Content: View>: View {
 
 private struct SettingsCard<Content: View>: View {
     let icon: String
-    var iconColor: Color = SettingsTheme.teal
+    var iconColor: Color = MontrTheme.teal
     let title: String
     @ViewBuilder let content: Content
 
@@ -1574,7 +1551,7 @@ private struct SettingsCard<Content: View>: View {
             HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(SettingsTheme.iconBackground)
+                        .fill(MontrTheme.iconBackground)
                         .frame(width: 36, height: 36)
 
                     Image(systemName: icon)
@@ -1584,7 +1561,7 @@ private struct SettingsCard<Content: View>: View {
 
                 Text(title)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(SettingsTheme.textPrimary)
+                    .foregroundColor(MontrTheme.textPrimary)
             }
 
             // Content
@@ -1594,39 +1571,12 @@ private struct SettingsCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(SettingsTheme.cardBackground)
+                .fill(MontrTheme.cardBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(SettingsTheme.divider, lineWidth: 1)
+                .stroke(MontrTheme.divider, lineWidth: 1)
         )
-    }
-}
-
-// MARK: - Teal Toggle Style
-
-private struct TealToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-
-            ZStack {
-                Capsule()
-                    .fill(configuration.isOn ? SettingsTheme.teal : SettingsTheme.inputBackground)
-                    .frame(width: 44, height: 24)
-
-                Circle()
-                    .fill(.white)
-                    .frame(width: 20, height: 20)
-                    .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-                    .offset(x: configuration.isOn ? 10 : -10)
-            }
-            .onTapGesture {
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
-                    configuration.isOn.toggle()
-                }
-            }
-        }
     }
 }
 
