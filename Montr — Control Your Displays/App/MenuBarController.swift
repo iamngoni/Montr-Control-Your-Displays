@@ -192,6 +192,11 @@ final class MenuBarController: NSObject, ObservableObject {
         settingsItem.target = self
         menu.addItem(settingsItem)
 
+        let updatesItem = NSMenuItem(
+            title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updatesItem.target = self
+        menu.addItem(updatesItem)
+
         menu.addItem(NSMenuItem.separator())
 
         // Quit
@@ -231,6 +236,12 @@ final class MenuBarController: NSObject, ObservableObject {
     @objc private func openSettings() {
         closePopover()
         openSettingsWindow()
+    }
+
+    @objc private func checkForUpdates() {
+        closePopover()
+        NSApp.activate(ignoringOtherApps: true)
+        AppUpdater.shared.checkForUpdates()
     }
 
     @objc private func quitApp() {

@@ -1,7 +1,6 @@
 import Combine
 import CoreGraphics
 import ServiceManagement
-import Sparkle
 import SwiftUI
 
 // MARK: - Settings Tab
@@ -138,32 +137,10 @@ private struct SettingsTabButton: View {
     }
 }
 
-// MARK: - Sparkle Updater
-
-final class SparkleUpdater: ObservableObject {
-    private let updaterController: SPUStandardUpdaterController
-
-    @Published var canCheckForUpdates = false
-
-    init() {
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: nil,
-            userDriverDelegate: nil
-        )
-        updaterController.updater.publisher(for: \.canCheckForUpdates)
-            .assign(to: &$canCheckForUpdates)
-    }
-
-    func checkForUpdates() {
-        updaterController.checkForUpdates(nil)
-    }
-}
-
 // MARK: - General Settings
 
 struct GeneralSettingsView: View {
-    @StateObject private var sparkleUpdater = SparkleUpdater()
+    @ObservedObject private var updater = AppUpdater.shared
     @State private var launchAtLogin = SettingsManager.shared.launchAtLogin
     @State private var restoreOnQuit = SettingsManager.shared.restoreOnQuit
     @State private var quickDimPercentage = Double(SettingsManager.shared.quickDimPercentage)
@@ -277,13 +254,31 @@ struct GeneralSettingsView: View {
                 SettingsManager.shared.sentryEnabled = newValue
             }
 
-            // Check for updates
+            // Updates card
+            SettingsCard(icon: "sparkle", iconColor: MontrTheme.teal, title: "Updates") {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Check for updates automatically")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(MontrTheme.textPrimary)
+                        Text("Montr checks once a day and asks before installing")
+                            .font(.system(size: 11))
+                            .foregroundColor(MontrTheme.textSecondary)
+                    }
+                    Spacer()
+                    MontrSwitch(
+                        label: "Check for updates automatically",
+                        isOn: $updater.automaticallyChecksForUpdates
+                    )
+                }
+            }
+
             HStack {
                 Button {
-                    sparkleUpdater.checkForUpdates()
+                    updater.checkForUpdates()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "sparkle")
+                        Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.system(size: 12))
                             .foregroundColor(MontrTheme.teal)
                         Text("Check for Updates…")
@@ -298,12 +293,12 @@ struct GeneralSettingsView: View {
                     )
                 }
                 .buttonStyle(MontrPlainButtonStyle(cornerRadius: 20))
-                .disabled(!sparkleUpdater.canCheckForUpdates)
+                .disabled(!updater.canCheckForUpdates)
 
                 Spacer()
 
                 Text(
-                    "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")"
+                    "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))"
                 )
                 .font(MontrTheme.Font.callout)
                 .foregroundColor(MontrTheme.textSecondary)

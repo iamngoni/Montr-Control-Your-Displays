@@ -24,6 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Initialize services
         initializeServices()
 
+        // Start Sparkle so scheduled update checks run all session
+        _ = AppUpdater.shared
+
         // Setup menu bar
         menuBarController = MenuBarController()
 
