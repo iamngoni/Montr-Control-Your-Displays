@@ -25,7 +25,10 @@ let package = Package(
             exclude: [
                 "Assets.xcassets",
                 "Info.plist",
-                "Montr.entitlements"
+                "Montr.entitlements",
+                "Montr-Bridging-Header.h",
+                "Services/ExperimentalDisplays/DisplayLinkUSBTransportBridge.h",
+                "Services/ExperimentalDisplays/DisplayLinkUSBTransportBridge.m"
             ],
             resources: [
                 .process("Resources")

@@ -1368,6 +1368,11 @@ struct ShortcutsSettingsView: View {
 
 struct AdvancedSettingsView: View {
     @State private var contrastEnabled = SettingsManager.shared.contrastEnabled
+    @StateObject private var virtualDisplayService = VirtualDisplayService.shared
+    @StateObject private var frameCaptureService = FrameCaptureService.shared
+    @StateObject private var displayLinkDeviceService = DisplayLinkDeviceService.shared
+    @StateObject private var displayLinkManagerService = DisplayLinkManagerService.shared
+    @StateObject private var displayLinkTransportService = DisplayLinkTransportService.shared
 
     var body: some View {
         VStack(spacing: 12) {
@@ -1393,33 +1398,98 @@ struct AdvancedSettingsView: View {
 
             SettingsCard(icon: "ladybug", iconColor: SettingsTheme.teal, title: "Debug") {
                 VStack(alignment: .leading, spacing: 10) {
-                    Button {
+                    DebugActionButton(icon: "arrow.clockwise", title: "Refresh Displays") {
                         Task {
                             await DisplayManager.shared.refreshDisplays()
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 10))
-                            Text("Refresh Displays")
-                                .font(.system(size: 11))
-                        }
-                        .foregroundColor(SettingsTheme.teal)
                     }
-                    .buttonStyle(.plain)
 
-                    Button {
-                        SettingsManager.shared.resetAllSettings()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "trash")
-                                .font(.system(size: 10))
-                            Text("Reset All Settings")
-                                .font(.system(size: 11))
-                        }
-                        .foregroundColor(.red)
+                    DebugActionButton(icon: "externaldrive.connected.to.line.below", title: "Rescan DisplayLink USB") {
+                        displayLinkDeviceService.scan()
+                        displayLinkManagerService.refresh()
+                        displayLinkTransportService.refresh()
                     }
-                    .buttonStyle(.plain)
+
+                    DebugActionButton(
+                        icon: "powerplug.portrait",
+                        title: "Stop DisplayLink Manager",
+                        isDisabled: !displayLinkManagerService.isRunning
+                    ) {
+                        displayLinkManagerService.stopManager()
+                    }
+
+                    DebugActionButton(icon: "cable.connector", title: "Probe Native DL3 Transport") {
+                        displayLinkTransportService.refresh()
+                    }
+
+                    DebugActionButton(icon: "bolt.horizontal", title: "Retry DL3 Bring-Up") {
+                        displayLinkTransportService.runPlaintextInitProbe()
+                    }
+
+                    if !displayLinkDeviceService.devices.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(displayLinkDeviceService.devices) { device in
+                                Text(device.displayName)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(SettingsTheme.textSecondary)
+                            }
+                        }
+                    }
+
+                    Divider()
+                        .background(SettingsTheme.divider)
+
+                    HStack(spacing: 12) {
+                        DebugActionButton(
+                            icon: "display.badge.plus",
+                            title: "Create Software Display",
+                            isDisabled: !virtualDisplayService.isAvailable
+                                || virtualDisplayService.activeSession != nil
+                        ) {
+                            virtualDisplayService.createTestDisplay()
+                        }
+
+                        DebugActionButton(
+                            icon: "display.trianglebadge.exclamationmark",
+                            title: "Destroy Software Display",
+                            isDisabled: virtualDisplayService.activeSession == nil
+                        ) {
+                            virtualDisplayService.destroyTestDisplay()
+                        }
+                    }
+
+                    DebugActionButton(
+                        icon: "rectangle.on.rectangle",
+                        title: "Preview Software Display",
+                        isDisabled: virtualDisplayService.activeSession == nil
+                    ) {
+                        if let displayID = virtualDisplayService.activeSession?.displayID {
+                            frameCaptureService.showPreview(for: displayID)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(virtualDisplayService.statusMessage)
+                        Text(frameCaptureService.statusMessage)
+                        Text(displayLinkDeviceService.statusMessage)
+                        Text(displayLinkDeviceService.transportStatusMessage)
+                        Text(displayLinkManagerService.statusMessage)
+                        Text(displayLinkTransportService.statusMessage)
+                        if !displayLinkTransportService.endpointSummary.isEmpty {
+                            Text(displayLinkTransportService.endpointSummary)
+                        }
+                        Text(displayLinkTransportService.plaintextInitStatusMessage)
+                        Text(displayLinkTransportService.cryptoSelfTestMessage)
+                    }
+                    .font(.system(size: 10))
+                    .foregroundColor(SettingsTheme.textSecondary)
+
+                    Divider()
+                        .background(SettingsTheme.divider)
+
+                    DebugActionButton(icon: "trash", title: "Reset All Settings", color: .red) {
+                        SettingsManager.shared.resetAllSettings()
+                    }
                 }
             }
 
@@ -1462,6 +1532,29 @@ struct AdvancedSettingsView: View {
                 }
             }
         }
+    }
+}
+
+private struct DebugActionButton: View {
+    let icon: String
+    let title: String
+    var color: Color = SettingsTheme.teal
+    var isDisabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 10))
+                    .frame(width: 14)
+                Text(title)
+                    .font(.system(size: 11))
+            }
+            .foregroundColor(isDisabled ? SettingsTheme.textSecondary : color)
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
     }
 }
 

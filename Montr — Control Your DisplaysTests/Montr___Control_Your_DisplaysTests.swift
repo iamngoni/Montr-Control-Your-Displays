@@ -1,5 +1,10 @@
 import XCTest
+
+#if SWIFT_PACKAGE
 @testable import Montr
+#else
+@testable import Montr___Control_Your_Displays
+#endif
 
 final class MontrTests: XCTestCase {
 
@@ -144,5 +149,25 @@ final class MontrTests: XCTestCase {
         )
 
         XCTAssertEqual(progress, 0.5, accuracy: 0.01)
+    }
+
+    func testDisplayLinkDL6950HardwareProbe() throws {
+        guard ProcessInfo.processInfo.environment["MONTR_HARDWARE_DISPLAYLINK_PROBE"] == "1" else {
+            throw XCTSkip("Set MONTR_HARDWARE_DISPLAYLINK_PROBE=1 to touch connected DL-6950 hardware.")
+        }
+
+        let probe = try XCTUnwrap(DisplayLinkUSBTransportBridge.probeDL6950())
+        print("DL6950 probe: vendor=\(String(format: "%04X", probe.vendorID)) product=\(String(format: "%04X", probe.productID)) iface=\(probe.interfaceNumber)")
+        print("DL6950 endpoints: \(probe.summary)")
+
+        let session = try XCTUnwrap(DisplayLinkUSBVideoInterfaceSession.openDL6950())
+        defer { session.close() }
+
+        let frames = try XCTUnwrap(session.runHDCPAkeStartProbe())
+        print("DL6950 HDCP/control-plane frames: \(frames.count)")
+        for (index, frame) in frames.prefix(8).enumerated() {
+            let prefix = frame.prefix(32).map { String(format: "%02X", $0) }.joined(separator: " ")
+            print("DL6950 frame \(index): \(prefix)")
+        }
     }
 }
