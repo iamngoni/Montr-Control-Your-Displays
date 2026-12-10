@@ -14,6 +14,8 @@ final class BrightnessController: ObservableObject, @unchecked Sendable {
     @Published private(set) var volumeSupportedDisplays: Set<String> = []
     @Published var quickDimEnabled: Bool = false
     @Published var syncAllDisplays: Bool = false
+    /// Displays whose last DDC/CI command failed (by stable identifier). Cleared on the next success.
+    @Published private(set) var unresponsiveDisplays: Set<String> = []
 
     // MARK: - Private Properties
 
@@ -55,6 +57,7 @@ final class BrightnessController: ObservableObject, @unchecked Sendable {
             }
         } else if display.supportsDDC {
             let success = await setDDCBrightness(displayId: display.id, value: clampedValue)
+            recordDDCResult(success, for: identifier)
             if !success {
                 await applyGammaBrightness(for: display, value: clampedValue)
             }
@@ -90,16 +93,18 @@ final class BrightnessController: ObservableObject, @unchecked Sendable {
         // Run DDC command on background queue to prevent UI freezing
         let ddcService = self.ddcService
         let displayId = display.id
-        await withCheckedContinuation { continuation in
+        let success = await withCheckedContinuation { continuation in
             ddcQueue.async {
                 do {
                     try ddcService.setContrast(displayId: displayId, value: clampedValue)
+                    continuation.resume(returning: true)
                 } catch {
                     print("Failed to set contrast via DDC: \(error)")
+                    continuation.resume(returning: false)
                 }
-                continuation.resume()
             }
         }
+        recordDDCResult(success, for: identifier)
 
         SettingsManager.shared.saveContrast(clampedValue, for: identifier)
     }
@@ -397,6 +402,19 @@ final class BrightnessController: ObservableObject, @unchecked Sendable {
             greenTable,
             blueTable
         )
+    }
+
+    /// Whether the display answered its last DDC/CI command. Displays not driven over DDC count as responding.
+    func isResponding(_ display: Display) -> Bool {
+        !unresponsiveDisplays.contains(display.stableIdentifier)
+    }
+
+    private func recordDDCResult(_ success: Bool, for identifier: String) {
+        if success {
+            if unresponsiveDisplays.contains(identifier) { unresponsiveDisplays.remove(identifier) }
+        } else {
+            unresponsiveDisplays.insert(identifier)
+        }
     }
 
     private func setDDCBrightness(displayId: CGDirectDisplayID, value: Int) async -> Bool {

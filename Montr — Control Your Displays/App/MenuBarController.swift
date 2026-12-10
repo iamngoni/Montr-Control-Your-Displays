@@ -48,10 +48,12 @@ final class MenuBarController: NSObject, ObservableObject {
 
     private func setupPopover() {
         popover = NSPopover()
-        popover?.contentSize = NSSize(width: 360, height: 420)
         popover?.behavior = .transient
         popover?.animates = true
-        popover?.contentViewController = NSHostingController(rootView: PopoverContentView())
+        // Size the popover to its SwiftUI content, which changes height with the selected display.
+        let hostingController = NSHostingController(rootView: PopoverContentView())
+        hostingController.sizingOptions = [.preferredContentSize]
+        popover?.contentViewController = hostingController
     }
 
     private func setupEventMonitor() {

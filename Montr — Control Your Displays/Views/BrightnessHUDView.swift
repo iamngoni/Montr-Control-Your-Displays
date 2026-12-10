@@ -1,54 +1,72 @@
 import SwiftUI
 import AppKit
 
-/// macOS-style HUD overlay for brightness changes
+/// Brightness overlay shown when a display's brightness changes: a lit monitor glyph,
+/// the display's name, a segmented level and the value. Follows the system appearance.
 struct BrightnessHUDView: View {
     let brightness: Int
     let displayName: String
+    var kelvin: Double = 6500
+    var isLaptop = false
+
+    private static let segments = 16
+
+    private var litSegments: Int {
+        Int((Double(brightness) / 100 * Double(Self.segments)).rounded())
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Sun icon
-            Image(systemName: brightness < 50 ? "sun.min.fill" : "sun.max.fill")
-                .font(.system(size: 48))
-                .foregroundColor(.white)
+        HStack(spacing: 14) {
+            LumenMonitor(
+                brightness: Double(brightness), kelvin: kelvin, isLaptop: isLaptop, width: 44,
+                showsWindows: false
+            )
+            .background(
+                RadialGradient(
+                    colors: [Lumen.glow(kelvin: kelvin).opacity(0.45 * Double(brightness) / 100), .clear],
+                    center: .center, startRadius: 0, endRadius: 36)
+                .frame(width: 80, height: 70)
+            )
 
-            // Brightness bar
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    // Background
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.white.opacity(0.3))
-
-                    // Filled portion
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.white)
-                        .frame(width: geometry.size.width * CGFloat(brightness) / 100)
-                }
-            }
-            .frame(height: 8)
-
-            // Display name and level
-            HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(displayName)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Lumen.fg3)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Spacer(minLength: 4)
-                Text("\(brightness)%")
-                    .monospacedDigit()
+
+                HStack(spacing: 3) {
+                    ForEach(0..<Self.segments, id: \.self) { index in
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(index < litSegments ? Lumen.fg : Lumen.track)
+                            .frame(height: 6)
+                    }
+                }
             }
-            .font(.caption)
-            .foregroundColor(.white.opacity(0.8))
+
+            HStack(alignment: .top, spacing: 1) {
+                Text("\(brightness)")
+                    .font(.system(size: 30, weight: .light))
+                    .monospacedDigit()
+                    .foregroundStyle(Lumen.fg)
+                Text("%")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Lumen.fg2)
+                    .padding(.top, 5)
+            }
+            .frame(width: 58, alignment: .trailing)
         }
+        .padding(.horizontal, 18)
+        .frame(width: 320, height: 76)
+        .background(VisualEffectBlur(material: .popover, blendingMode: .behindWindow))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Lumen.cardStroke, lineWidth: 1)
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(displayName) brightness")
         .accessibilityValue("\(brightness) percent")
-        .padding(24)
-        .frame(width: 200)
-        .background(
-            VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow)
-        )
-        .cornerRadius(16)
     }
 }
 
@@ -107,6 +125,8 @@ final class BrightnessHUDController {
     func showHUD(brightness: Int, displayId: String) {
         let display = DisplayManager.shared.displays.first { $0.stableIdentifier == displayId }
         let displayName = display?.displayName ?? "Display"
+        let colorTemp = ColorTemperatureController.shared
+        let kelvin = display.map { colorTemp.isEnabled ? Double(colorTemp.getTemperature(for: $0)) : 6500 } ?? 6500
 
         // Create or update window
         if hudWindow == nil {
@@ -114,8 +134,13 @@ final class BrightnessHUDController {
         }
 
         // Update content
-        let hudView = BrightnessHUDView(brightness: brightness, displayName: displayName)
-        hudWindow?.contentView = NSHostingView(rootView: hudView)
+        let hudView = BrightnessHUDView(
+            brightness: brightness, displayName: displayName, kelvin: kelvin,
+            isLaptop: display?.isBuiltIn ?? false)
+        let hostingView = NSHostingView(rootView: hudView)
+        hudWindow?.contentView = hostingView
+        hudWindow?.setContentSize(hostingView.fittingSize)
+        hudWindow?.invalidateShadow()
 
         // Position on the display that changed, falling back to the main screen
         positionHUDWindow(on: display.flatMap { screen(for: $0.id) })
@@ -136,7 +161,7 @@ final class BrightnessHUDController {
 
     private func createHUDWindow() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 200, height: 140),
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 76),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
@@ -193,6 +218,6 @@ final class BrightnessHUDController {
 // MARK: - Preview
 
 #Preview {
-    BrightnessHUDView(brightness: 75, displayName: "Built-in Display")
-        .background(Color.black)
+    BrightnessHUDView(brightness: 72, displayName: "LG UltraFine", kelvin: 4200)
+        .padding(40)
 }
